@@ -5,6 +5,8 @@ import { BottomNav } from './components/BottomNav';
 import { AppStateProvider } from './state';
 import { HomeScreen } from './screens/HomeScreen';
 import { ViewScreen } from './screens/ViewScreen';
+import { VisitRoomScreen } from './screens/VisitRoomScreen';
+import { RewardToast } from './components/Jam';
 
 /**
  * 만들기 쪽 화면은 지연 로딩한다.
@@ -54,6 +56,7 @@ function AppRoutes() {
     pathname === '/profile' ||
     pathname === '/guide' ||
     pathname.startsWith('/w/') ||
+    pathname.startsWith('/r/') ||
     // /g/join도 포함한다 — 코드 입력이나 그룹 만들기 도중에도 홈으로 돌아갈 길이
     // 필요하다. /g/:groupId는 즉시 /feed로 리다이렉트되므로 잠깐 보였다 사라진다.
     pathname.startsWith('/g/');
@@ -71,6 +74,7 @@ function AppRoutes() {
           <Route path="/perform" element={<PerformScreen />} />
           <Route path="/card" element={<WorkCardScreen />} />
           <Route path="/w/:id" element={<ViewScreen />} />
+          <Route path="/r/:roomId" element={<VisitRoomScreen />} />
           {/* /g/join이 /g/:groupId보다 먼저 와야 한다 — 순서로도 구체적인 경로가
            * 이기게 보장해 둔다. */}
           <Route path="/g/join" element={<JoinGroupScreen />} />
@@ -79,6 +83,7 @@ function AppRoutes() {
         </Routes>
       </Suspense>
       {showBottomNav ? <BottomNav /> : null}
+      <RewardToast />
     </div>
   );
 }

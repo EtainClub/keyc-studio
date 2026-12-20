@@ -10,10 +10,17 @@
 
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { t } from '../i18n';
+import type { Room } from '../room-model/types';
 import type { AssetRef, Work } from '../work-model/types';
 
 const DB_NAME = 'keycap-creator';
-const DB_VERSION = 2;
+/**
+ * 3 — 미니룸(`rooms` 스토어) 추가. 작품·자산 스토어는 건드리지 않는다.
+ *
+ * **upgrade는 반드시 판(oldVersion)별로 나눈다.** v1→v2 정리 코드(옛 스토어 삭제)를
+ * 조건 없이 두면 v2→v3 업그레이드에서도 돌아 모든 작품이 지워진다.
+ */
+const DB_VERSION = 3;
 
 export type WorkRecord = {
   work: Work;
@@ -39,6 +46,11 @@ interface KeycapDB extends DBSchema {
     key: string;
     value: AssetRow;
     indexes: { workId: string };
+  };
+  /** 내 방. P0은 하나뿐이다(docs/miniroom-design.html §14 계정 없이 꾸미기). */
+  rooms: {
+    key: string;
+    value: Room;
   };
 }
 
@@ -78,17 +90,22 @@ export function db(): Promise<IDBPDatabase<KeycapDB>> {
   if (!dbPromise) {
     const opening = openDB<KeycapDB>(DB_NAME, DB_VERSION, {
       upgrade(database, oldVersion) {
-        // v1에서 올라온 경우 이전 스토어를 버린다.
-        // 작품 자체는 serialize.migrateV1ToV2가 문서 단위로 올린다.
-        if (oldVersion > 0) {
-          for (const name of ['works', 'assets'] as const) {
-            if (database.objectStoreNames.contains(name)) database.deleteObjectStore(name);
+        if (oldVersion < 2) {
+          // v1에서 올라온 경우 이전 스토어를 버린다.
+          // 작품 자체는 serialize.migrateV1ToV2가 문서 단위로 올린다.
+          if (oldVersion > 0) {
+            for (const name of ['works', 'assets'] as const) {
+              if (database.objectStoreNames.contains(name)) database.deleteObjectStore(name);
+            }
           }
+          const works = database.createObjectStore('works', { keyPath: 'work.id' });
+          works.createIndex('updatedAt', 'updatedAt');
+          const assets = database.createObjectStore('assets', { keyPath: 'key' });
+          assets.createIndex('workId', 'workId');
         }
-        const works = database.createObjectStore('works', { keyPath: 'work.id' });
-        works.createIndex('updatedAt', 'updatedAt');
-        const assets = database.createObjectStore('assets', { keyPath: 'key' });
-        assets.createIndex('workId', 'workId');
+        if (oldVersion < 3) {
+          database.createObjectStore('rooms', { keyPath: 'id' });
+        }
       },
       /**
        * 다른 탭이 v1 연결을 붙들고 있으면 업그레이드가 영원히 멈춘다.
@@ -206,4 +223,18 @@ export async function pruneAssets(work: Work): Promise<void> {
   const rows = await store.index('workId').getAll(work.id);
   await Promise.all(rows.filter((r) => !keep.has(r.key)).map((r) => store.delete(r.key)));
   await tx.done;
+}
+
+/* ── 방 ──────────────────────────────────────────── */
+
+export async function putRoomRecord(room: Room): Promise<void> {
+  await (await db()).put('rooms', room);
+}
+
+export async function listRoomRecords(): Promise<Room[]> {
+  return (await db()).getAll('rooms');
+}
+
+export async function deleteRoomRecord(id: string): Promise<void> {
+  await (await db()).delete('rooms', id);
 }

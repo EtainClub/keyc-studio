@@ -1,0 +1,42 @@
+{
+  "id": "wall-check-yellow@1",
+  "kind": "wall-tile",
+  "size": [
+    16,
+    32
+  ],
+  "rows": [
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "nnnnnnnn11111111",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn",
+    "11111111nnnnnnnn"
+  ]
+}

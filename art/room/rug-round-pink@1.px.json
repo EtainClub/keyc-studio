@@ -1,0 +1,26 @@
+{
+  "id": "rug-round-pink@1",
+  "kind": "floor-item",
+  "size": [
+    32,
+    16
+  ],
+  "rows": [
+    "................................",
+    "................................",
+    "...........eeeeeeeeee...........",
+    "........eeccccccccccccee........",
+    "......ecbbbaaaaaaabbbbccce......",
+    "....eebbaaaaaaaaaaaaabbbccee....",
+    "...eecbaaaaaaaaaaaaaaabbcccee...",
+    "...eccbbaaaaaaaaaaaaabbbcccce...",
+    "...eecbbbbbaaaaaaabbbbbbcccee...",
+    "...eeeccbbbbbbbbbbbbbbcccceee...",
+    "....eeecccccccccccccccccceee....",
+    "......eeeecccccccccccceeee......",
+    "........eeeeeeeeeeeeeeee........",
+    "...........eeeeeeeeee...........",
+    "................................",
+    "................................"
+  ]
+}

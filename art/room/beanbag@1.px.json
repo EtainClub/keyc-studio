@@ -1,0 +1,42 @@
+{
+  "id": "beanbag@1",
+  "kind": "floor-item",
+  "size": [
+    32,
+    28
+  ],
+  "footprint": [
+    1,
+    1
+  ],
+  "rows": [
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    ".............m..................",
+    "........mmmmmkmmmmm.............",
+    "......mmkkkkkkkkkkkmm...........",
+    ".....mkkkkkkjkkkkkkkkm..........",
+    "....mkkjjjjjjjjjjjkkkkm.........",
+    "...mkkjjjjjjjjjjjjjkkkkm........",
+    "...mkjjjjjjjjjjjjjjjkkkmmm......",
+    "...mkkjjjjjjjjjjjjjkkkkmllm.....",
+    "..mkkkkjjjjjjjjjjjkkmkkkmllmm...",
+    "...mkkkkkklljkkkkkmmkkkmllllm...",
+    "...mkkkkkkkkllkkmmkkkkkmlllllm..",
+    "...mkkkkkkkkkklmkkkkkkkmlllllm..",
+    "..mlmkkkkkkkkkkkkkkkkkmlllllllm.",
+    "...mlmkkkkkkkkkkkkkkkmlllllllm..",
+    "...mllmmkkkkkkkkkkkmmllklllllm..",
+    "....mlllmmmmmkmmmmmlllklllllm...",
+    "....mmlllllllmllllllllkllllm....",
+    "......mllllllllllllllkllll......",
+    "........mmlllllllllllllm........",
+    "..........mmmmmmlmmmmm..........",
+    "................m...............",
+    "................................"
+  ]
+}

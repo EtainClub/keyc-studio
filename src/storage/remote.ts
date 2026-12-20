@@ -36,6 +36,8 @@ import { parsePublicFeedPage, type FeedCursor, type PublicFeedPage } from './pub
 import { shareOrigin } from './share-url';
 import { toPortableWork } from './portable-work';
 import { renderShareThumb } from './thumbnail';
+import { adoptLocalRoom, dropWorkFromLocalRooms, loadOrCreateLocalRoom } from './rooms';
+import { claimShareReward, emitReward } from './wallet';
 // groups.ts는 remote.ts를 import하지 않는다 — 순환 없음. 그룹 제출은 공유가 이미
 // 끝난 뒤에 곁다리로 붙는 절차라, 이 파일 쪽에서만 한 방향으로 참조한다.
 import { submitToGroups } from './groups';
@@ -380,6 +382,15 @@ export async function publishWork(input: Work, options: ShareOptions): Promise<P
     thumb: record?.thumb,
   });
 
+  // 보상이나 방 동기화 실패가 이미 끝난 공유를 실패로 바꾸지 않게 한다.
+  void claimShareReward(work.id);
+  try {
+    if (groupOnly || expiresAt) await dropWorkFromLocalRooms(work.id);
+    const room = await loadOrCreateLocalRoom(work.authorNick, uid);
+    await adoptLocalRoom(uid, room);
+  } catch (error) {
+    console.warn('[room] 공유 뒤 방 동기화 실패', error);
+  }
   return result;
 }
 
@@ -460,6 +471,7 @@ export async function unshareWork(workId: string): Promise<void> {
   // 문서만 지우면 공유 링크는 깨지고 목소리·그림 파일은 고아로 남는다.
   const fn = httpsCallable(functions(), 'unshareWork');
   await withTimeout(fn({ workId }), WRITE_TIMEOUT_MS, t('remote.op.unshare'));
+  await dropWorkFromLocalRooms(workId).catch(console.warn);
   const record = await getWorkRecord(workId);
   if (record) {
     await putWorkRecord({
@@ -482,6 +494,8 @@ export type RecordPlayOptions = {
    * 0.5초 눌렀다 나간 것을 "들었다"로 세면 전수 청취가 무의미해진다.
    */
   completed?: boolean;
+  /** 방에서 플레이했다면 그 방. 방문 보상과 방의 플레이 수가 이 값으로 정해진다. */
+  roomId?: string | null;
 };
 
 /**
@@ -499,15 +513,16 @@ export async function recordPlay(
 ): Promise<void> {
   if (!isFirebaseConfigured) return;
   const groupId = options.groupId || '';
+  const roomId = options.roomId || '';
   const completed = options.completed === true;
-  const key = `${workId}:${groupId}:${completed}:${Math.floor(Date.now() / 60_000)}`;
+  const key = `${workId}:${groupId}:${roomId}:${completed}:${Math.floor(Date.now() / 60_000)}`;
   if (reported.has(key) || reporting.has(key)) return;
   reporting.add(key);
   try {
     const { user, error } = await ensureSignedIn();
     if (!user) throw error ?? new Error(t('remote.playSigninFailed'));
     const fn = httpsCallable(functions(), 'recordPlay');
-    const response = await fn({ workId, presses, groupId, completed });
+    const response = await fn({ workId, presses, groupId, roomId, completed });
     // 서버가 반영한 뒤에만 완료 처리한다. 실패한 호출은 같은 분 안에도 다시 시도할 수 있다.
     reported.add(key);
 
@@ -516,7 +531,9 @@ export async function recordPlay(
      * 삼켜 버리면 "그룹 리플레이 숫자가 안 올라요"라는 신고만 남고 원인을 물어볼
      * 데가 없다. 사용자를 방해하지 않도록 화면에는 띄우지 않고 콘솔에만 남긴다.
      */
-    const group = (response.data as { group?: { reason?: string } } | null)?.group;
+    const data = response.data as { group?: { reason?: string }; reward?: { visit?: number } } | null;
+    if (data?.reward?.visit) emitReward({ amount: data.reward.visit, kind: 'visit', balance: null });
+    const group = data?.group;
     if (groupId && group?.reason) {
       console.info('[remote] 그룹 집계에 반영되지 않았어요', groupId, workId, group.reason);
     }

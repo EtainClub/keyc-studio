@@ -1,0 +1,46 @@
+{
+  "id": "stool-mushroom@1",
+  "kind": "floor-item",
+  "size": [
+    32,
+    32
+  ],
+  "footprint": [
+    1,
+    1
+  ],
+  "rows": [
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "................................",
+    "...............e................",
+    "........eeeebeeceeeeeee.........",
+    "......bbbbbbbbbbbbbccccee.......",
+    "....bbbbbbbbbbbbbbb0bccccee.....",
+    "...bbbbbbbbbbbbbb00000ccccce....",
+    "..bbbbbb0bbbbbbbbbb0bbbccccce...",
+    ".ecbbb00000bbbbbbbbbbbccccccce..",
+    ".eccbbbb0bbbbbbbbbbbbcccccccce..",
+    "ecccccbbbbbbbbbbbbbccccccccccce.",
+    ".eccccccccccbccccccccc1cccccce..",
+    ".ecccccccccc1ccccccc11111cccce..",
+    "..eccccccc11111ccccccc1ccccce...",
+    "...ecccccccc1cccccccccccccce....",
+    "....eecccccccccccccccccccee.....",
+    "......eecccccccccccccccee.......",
+    "........eeeeeeeceeeeeee.........",
+    ".............31e111113..........",
+    ".............311111113..........",
+    "............3311111113..........",
+    "..........3323111111133.........",
+    "..........3223111111133.........",
+    ".........322231111111323........",
+    "..........3223311111323.........",
+    "..........332223311323..........",
+    "............33332333............",
+    "................3..............."
+  ]
+}

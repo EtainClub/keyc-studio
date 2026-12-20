@@ -1,0 +1,26 @@
+{
+  "id": "floor-carpet-blue@1",
+  "kind": "floor-tile",
+  "size": [
+    32,
+    16
+  ],
+  "rows": [
+    "..............kkkk..............",
+    "............kkkkkkkk............",
+    "..........kkkkjkkkkkkk..........",
+    "........kkkkkkkjkkkkkkkk........",
+    "......kkkkkkkkkkkkkkkkkkkk......",
+    "....kkkkkkkkkkkkkkkkkkkkkkkk....",
+    "..kkkkjkkkkkkkkkkkkkkkjkkkkkkk..",
+    "kkkkkkkjkkkkkkkkkkkkkkkjkkkkkkkk",
+    "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+    "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+    "....kkkkkkkkkkjkkkkkkkkkkkkk....",
+    "......kkkkkkkkkjkkkkkkkkkk......",
+    "........kkkkkkkkkkkkkkkk........",
+    "..........kkkkkkkkkkkk..........",
+    "............kkkkkkkk............",
+    "..............kkkk.............."
+  ]
+}

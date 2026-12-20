@@ -13,6 +13,8 @@ const expected = [
   'withdrawEntry', 'deleteGroup',
   // 익명 계정 복구
   'issueRecoveryCode', 'getRecoveryStatus', 'redeemRecoveryCode',
+  // 미니룸 · 잼
+  'claimShareReward', 'saveRoom',
 ];
 
 const mod = await import('./index.js');

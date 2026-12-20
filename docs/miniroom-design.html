@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body, h1, h2, h3, h4, p, ul, ol, li, figure, pre { margin: 0; padding: 0; }
+  img, svg { max-width: 100%; height: auto; }
+</style>
+<title>키크 미니룸 — 내 방에 작품을 걸다</title>
+<style>
+  /* ── 문서 토큰 ────────────────────────────────────────
+     design-overhaul.html · group-stage-design.html과 같은 값이다. */
+  :root {
+    color-scheme: light dark;
+    --ground:#EDEFF3; --surface:#FBFCFD; --surface-2:#E3E7EE;
+    --line:#C9D0DA; --line-soft:#DCE1E9;
+    --text:#161A21; --text-dim:#5A6270; --text-faint:#838B99;
+    --accent:#B0561A; --accent-ink:#8E4413; --accent-wash:#F5E6D8;
+    --teal:#276560; --teal-wash:#DBE8E6;
+    --warn:#A02C22; --warn-wash:#F6E0DD;
+    --code-bg:#E5EAF1; --code-line:#D2D9E3;
+    --measure:70ch;
+    --step--1:0.8125rem; --step-0:1rem; --step-1:1.1875rem; --step-2:1.5rem; --step-4:2.75rem;
+    --sans:-apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --mono:ui-monospace, SFMono-Regular, "SF Mono", "JetBrains Mono", Menlo, "D2Coding", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#101319; --surface:#191D25; --surface-2:#222833;
+      --line:#333A47; --line-soft:#262C37;
+      --text:#E2E6ED; --text-dim:#99A2B2; --text-faint:#6E7889;
+      --accent:#DF8E51; --accent-ink:#EFA971; --accent-wash:#33220F;
+      --teal:#6FB6AC; --teal-wash:#142C2A;
+      --warn:#E07C70; --warn-wash:#351C19;
+      --code-bg:#1E232C; --code-line:#2E3542;
+    }
+  }
+  body {
+    background:var(--ground); color:var(--text); font-family:var(--sans);
+    font-size:var(--step-0); line-height:1.72; -webkit-font-smoothing:antialiased;
+    word-break:keep-all; overflow-wrap:anywhere;
+  }
+  .page {
+    max-width:1140px; margin:0 auto;
+    padding:clamp(1.75rem,4vw,4rem) clamp(1.1rem,4vw,2.5rem) 6rem;
+    display:grid; grid-template-columns:1fr; gap:3rem;
+  }
+  @media (min-width:1020px) { .page { grid-template-columns:15rem minmax(0,1fr); align-items:start; gap:3.5rem; } }
+  .page > main { min-width:0; }
+
+  .rail { display:none; }
+  @media (min-width:1020px) { .rail { display:block; position:sticky; top:2.5rem; font-size:var(--step--1); } }
+  .rail-title {
+    font-family:var(--mono); font-size:0.6875rem; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--text-faint); padding-bottom:0.75rem; border-bottom:1px solid var(--line); margin-bottom:0.75rem;
+  }
+  .rail ol { list-style:none; display:flex; flex-direction:column; gap:0.1rem; }
+  .rail a {
+    display:grid; grid-template-columns:1.6rem 1fr; gap:0.25rem; padding:0.24rem 0;
+    color:var(--text-dim); text-decoration:none; line-height:1.4;
+  }
+  .rail a .n { font-family:var(--mono); font-size:0.6875rem; color:var(--text-faint); padding-top:0.15em; }
+  .rail a:hover { color:var(--accent-ink); }
+
+  .masthead { border-top:3px solid var(--text); padding-top:1.4rem; margin-bottom:3.25rem; }
+  .eyebrow { font-family:var(--mono); font-size:0.6875rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--accent); margin-bottom:0.9rem; }
+  h1 { font-size:var(--step-4); line-height:1.12; letter-spacing:-0.025em; font-weight:800; text-wrap:balance; margin-bottom:0.75rem; }
+  .standfirst { font-size:var(--step-1); line-height:1.6; color:var(--text-dim); max-width:56ch; }
+  .meta {
+    margin-top:1.6rem; padding-top:1rem; border-top:1px solid var(--line-soft);
+    display:flex; flex-wrap:wrap; gap:0.5rem 2rem; font-family:var(--mono);
+    font-size:0.6875rem; letter-spacing:0.05em; color:var(--text-faint);
+  }
+  .meta b { color:var(--text-dim); font-weight:500; }
+
+  section { margin-bottom:3.5rem; }
+  section > *:not(.sec-head) { max-width:var(--measure); }
+  section > .wide { max-width:none; }
+  .sec-head {
+    display:grid; grid-template-columns:2.75rem 1fr; gap:0.5rem; align-items:baseline;
+    border-top:1px solid var(--line); padding-top:1rem; margin-bottom:1.5rem;
+  }
+  .sec-head .n { font-family:var(--mono); font-size:0.75rem; letter-spacing:0.06em; color:var(--accent); padding-top:0.35em; }
+  h2 { font-size:var(--step-2); line-height:1.25; letter-spacing:-0.018em; font-weight:700; text-wrap:balance; }
+  h3 { font-size:var(--step-1); line-height:1.35; font-weight:700; letter-spacing:-0.012em; margin:2rem 0 0.7rem; text-wrap:balance; }
+  p { margin-bottom:1rem; }
+  p:last-child { margin-bottom:0; }
+  a { color:var(--accent-ink); text-decoration-thickness:1px; text-underline-offset:0.15em; }
+  strong { font-weight:700; }
+  em { font-style:normal; background:var(--accent-wash); padding:0 0.15em; }
+  ul, ol { margin:0 0 1rem 0; padding-left:1.25rem; }
+  li { margin-bottom:0.4rem; }
+  li::marker { color:var(--text-faint); }
+  code {
+    font-family:var(--mono); font-size:0.86em; background:var(--code-bg);
+    border:1px solid var(--code-line); border-radius:3px; padding:0.08em 0.32em; word-break:break-all;
+  }
+  pre {
+    background:var(--code-bg); border:1px solid var(--code-line); padding:1rem 1.1rem;
+    overflow-x:auto; margin-bottom:1.2rem; font-size:var(--step--1); line-height:1.6;
+  }
+  pre code { background:none; border:0; padding:0; font-size:inherit; word-break:normal; }
+  pre .c { color:var(--text-faint); }
+
+  .verdict { background:var(--surface); border:1px solid var(--line); border-top:3px solid var(--accent); padding:1.1rem 1.25rem; margin:1.5rem 0; }
+  .verdict .label, .risk .label, .found .label {
+    font-family:var(--mono); font-size:0.6875rem; letter-spacing:0.14em; text-transform:uppercase; display:block; margin-bottom:0.5rem;
+  }
+  .verdict .label { color:var(--accent); }
+  .risk { background:var(--warn-wash); border:1px solid var(--warn); padding:1.1rem 1.25rem; margin:1.5rem 0; }
+  .risk .label { color:var(--warn); }
+  .found { background:var(--teal-wash); border:1px solid var(--teal); padding:1.1rem 1.25rem; margin:1.5rem 0; font-size:var(--step--1); line-height:1.65; }
+  .found .label { color:var(--teal); }
+  .risk p:last-child, .verdict p:last-child, .found p:last-child { margin-bottom:0; }
+
+  .table-wrap { overflow-x:auto; margin:1.4rem 0; border:1px solid var(--line); background:var(--surface); }
+  table { border-collapse:collapse; width:100%; min-width:40rem; font-size:var(--step--1); line-height:1.55; }
+  thead th {
+    text-align:left; vertical-align:bottom; font-family:var(--mono); font-size:0.6875rem; letter-spacing:0.09em;
+    text-transform:uppercase; color:var(--text-dim); font-weight:500; padding:0.75rem 0.9rem;
+    background:var(--surface-2); border-bottom:1px solid var(--line);
+  }
+  tbody td, tbody th { padding:0.7rem 0.9rem; border-bottom:1px solid var(--line-soft); vertical-align:top; text-align:left; }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom:0; }
+  tbody th { font-weight:700; white-space:nowrap; }
+  td.r, th.r { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  tr.win td, tr.win th { background:var(--accent-wash); }
+  tr.group th { background:var(--surface-2); font-family:var(--mono); font-size:0.6875rem; letter-spacing:0.1em; color:var(--text-dim); font-weight:500; }
+
+  .pick {
+    display:inline-block; font-family:var(--mono); font-size:0.625rem; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--surface); background:var(--accent); padding:0.1rem 0.4rem; vertical-align:0.15em; margin-left:0.35rem;
+  }
+
+  .phases { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); margin:1.5rem 0; grid-template-columns:1fr; }
+  @media (min-width:700px) { .phases { grid-template-columns:repeat(4,1fr); } }
+  .phase { background:var(--surface); padding:1rem 1.1rem 1.1rem; display:flex; flex-direction:column; gap:0.35rem; }
+  .phase .when { font-family:var(--mono); font-size:0.625rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--accent); }
+  .phase .name { font-weight:700; font-size:var(--step-1); line-height:1.2; }
+  .phase .what { font-size:var(--step--1); color:var(--text-dim); line-height:1.55; }
+
+  .chip { display:inline-block; font-family:var(--mono); font-size:0.625rem; letter-spacing:0.08em; text-transform:uppercase; padding:0.12rem 0.42rem; border:1px solid currentColor; white-space:nowrap; }
+  .chip.p0 { color:var(--warn); }
+  .chip.p1 { color:var(--accent); }
+  .chip.p2 { color:var(--teal); }
+  .chip.p3 { color:var(--text-faint); }
+
+  .questions { counter-reset:q; list-style:none; padding:0; }
+  .questions > li {
+    counter-increment:q; background:var(--surface); border:1px solid var(--line);
+    padding:1rem 1.15rem; margin-bottom:0.7rem; display:grid; grid-template-columns:1.9rem 1fr; gap:0.5rem;
+  }
+  .questions > li::before { content:"Q" counter(q); font-family:var(--mono); font-size:0.6875rem; color:var(--accent); padding-top:0.35em; }
+  .questions .q { font-weight:700; margin-bottom:0.3rem; }
+  .questions .a { font-size:var(--step--1); color:var(--text-dim); margin:0; }
+
+  /* ── 루프 다이어그램 ─────────────────────────────────── */
+  .loop { display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin:1.4rem 0; font-size:var(--step--1); }
+  .loop span.step { background:var(--surface); border:1px solid var(--line); padding:0.35rem 0.7rem; font-weight:600; }
+  .loop span.step.key { border-color:var(--accent); color:var(--accent-ink); background:var(--accent-wash); }
+  .loop span.arr { color:var(--text-faint); font-family:var(--mono); }
+
+  /* ── 미니룸 견본 ─────────────────────────────────────── */
+  .mock-wrap { display:grid; gap:1.5rem; margin:1.5rem 0; grid-template-columns:1fr; }
+  @media (min-width:860px) { .mock-wrap { grid-template-columns:22rem 1fr; align-items:start; } }
+  .phone {
+    background:#FEF4F8; border:2px solid #F1CEDD; border-radius:1.5rem; padding:0.8rem 0.7rem 0.9rem;
+    color:#3D2A46; font-size:0.78rem; line-height:1.4; display:flex; flex-direction:column; gap:0.55rem;
+    box-shadow:0 6px 0 #F1CEDD;
+  }
+  .phone .bar { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; }
+  .phone .room-name { font-weight:800; font-size:0.95rem; }
+  .phone .room-name small { font-weight:600; color:#75657D; font-size:0.7rem; display:block; }
+  .phone .coin { background:#FFFFFF; border:2px solid #F1CEDD; border-radius:999px; padding:0.15rem 0.6rem; font-weight:800; white-space:nowrap; }
+  .phone .coin i { font-style:normal; display:inline-block; width:0.9rem; height:0.9rem; border-radius:0.2rem; background:#F6558C; box-shadow:inset 0 -3px 0 #CE386F; vertical-align:-0.15rem; margin-right:0.25rem; }
+  .phone .mission { background:#FFFFFF; border:2px solid #F1CEDD; border-radius:0.9rem; padding:0.4rem 0.6rem; }
+  .phone .mission b { color:#BB2260; }
+  .phone svg { display:block; width:100%; border-radius:0.9rem; border:2px solid #F1CEDD; background:#F2F1FD; }
+  .phone .tools { display:grid; grid-template-columns:repeat(4,1fr); gap:0.35rem; }
+  .phone .tools span { background:#FFFFFF; border:2px solid #F1CEDD; border-radius:0.8rem; text-align:center; padding:0.35rem 0; font-weight:700; }
+  .phone .tools span.on { background:#CE386F; border-color:#CE386F; color:#FFFFFF; }
+  .phone .nav { display:grid; grid-template-columns:repeat(3,1fr); background:#FFFFFF; border:2px solid #F1CEDD; border-radius:999px; padding:0.3rem; text-align:center; font-weight:700; color:#75657D; }
+  .phone .nav span.on { color:#BB2260; }
+  .legend { list-style:none; padding:0; counter-reset:lg; font-size:var(--step--1); }
+  .legend li { counter-increment:lg; display:grid; grid-template-columns:1.6rem 1fr; gap:0.4rem; margin-bottom:0.55rem; }
+  .legend li::before { content:counter(lg); font-family:var(--mono); font-size:0.6875rem; color:#FFFFFF; background:var(--accent); width:1.25rem; height:1.25rem; border-radius:50%; display:grid; place-items:center; margin-top:0.15rem; }
+
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  html { scroll-behavior:smooth; }
+  [id] { scroll-margin-top:2rem; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+<nav class="rail" aria-label="목차">
+  <p class="rail-title">목차</p>
+  <ol>
+    <li><a href="#decide"><span class="n">◆</span>결론과 정할 것</a></li>
+    <li><a href="#s01"><span class="n">01</span>무엇이 바뀌나</a></li>
+    <li><a href="#s02"><span class="n">02</span>초등학생이라는 관객</a></li>
+    <li><a href="#s03"><span class="n">03</span>핵심 루프</a></li>
+    <li><a href="#s04"><span class="n">04</span>미니룸의 뼈대</a></li>
+    <li><a href="#s05"><span class="n">05</span>방 테마와 전시 스타일</a></li>
+    <li><a href="#s06"><span class="n">06</span>아이템 체계</a></li>
+    <li><a href="#s07"><span class="n">07</span>토큰 — 잼</a></li>
+    <li><a href="#s08"><span class="n">08</span>얻는 길</a></li>
+    <li><a href="#s09"><span class="n">09</span>쓰는 곳과 가격</a></li>
+    <li><a href="#s10"><span class="n">10</span>경제 시뮬레이션</a></li>
+    <li><a href="#s11"><span class="n">11</span>방문과 플레이</a></li>
+    <li><a href="#s12"><span class="n">12</span>작품 수집과 공식 작품</a></li>
+    <li><a href="#s13"><span class="n">13</span>화면과 내비게이션</a></li>
+    <li><a href="#s13a"><span class="n">13a</span>우리 반</a></li>
+    <li><a href="#s14"><span class="n">14</span>데이터 모델</a></li>
+    <li><a href="#s15"><span class="n">15</span>서버 함수와 불변식</a></li>
+    <li><a href="#s16"><span class="n">16</span>부정 획득 막기</a></li>
+    <li><a href="#s17"><span class="n">17</span>단계</a></li>
+    <li><a href="#s17a"><span class="n">17a</span>픽셀 아트</a></li>
+    <li><a href="#s18"><span class="n">18</span>측정</a></li>
+    <li><a href="#s19"><span class="n">19</span>위험</a></li>
+    <li><a href="#s20"><span class="n">20</span>남은 결정</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="masthead">
+  <p class="eyebrow">제품 개편 설계 · 미니룸 + 토큰 경제</p>
+  <h1>내 방에 작품을 걸다</h1>
+  <p class="standfirst">
+    키크의 홈을 “내 작품 목록”에서 <strong>“내 방”</strong>으로 바꾼다.
+    아이는 만든 키캡 작품을 방에 전시하고, 친구는 그 방에 놀러 와 작품을 눌러 본다.
+    작품을 공유하고 누군가 들어 주면 <strong>잼</strong>이 쌓이고, 잼으로 가구와 새 방을 산다.
+  </p>
+  <div class="meta">
+    <span><b>대상</b> keyc-studio · main · v0.9.2</span>
+    <span><b>상태</b> 설계 확정 — 구현 전 · 결정 6건 반영(2026-12-19)</span>
+    <span><b>작성</b> 2026-12-19</span>
+    <span><b>선행 문서</b> design-overhaul.html · retention-strategy-2026-09-17.md</span>
+  </div>
+</header>
+
+<!-- ◆ ──────────────────────────────────────────────── -->
+<section id="decide">
+  <div class="sec-head"><span class="n">◆</span><h2>결론 먼저, 그리고 확정 사항</h2></div>
+
+  <div class="verdict">
+    <span class="label">결론</span>
+    <p>① <strong>미니룸은 새 기능이 아니라 새 홈이다.</strong> 하단 내비 세 칸(앱인토스 심사 조건)은 그대로 두고
+      첫 칸을 “홈”에서 “내 방”으로 바꾼다. 지금 홈에 있는 작품 목록은 방 안의 “작품 서랍”으로 들어간다.</p>
+    <p>② <strong>토큰은 한 종류, 돈으로 사지 못하고, 남에게 주지 못한다.</strong> 이름은 <em>잼(Jam)</em>이다.
+      현금 충전·선물·거래·뽑기가 없는 닫힌 경제이고, 현금 결제는 계획에도 없다. 초등학생 대상에서
+      이 넷을 여는 순간 법률·분쟁·괴롭힘의 문이 함께 열린다.</p>
+    <p>③ <strong>잼은 “만들어서 공유했을 때”와 “누군가 들어 줬을 때” 가장 많이 나온다.</strong>
+      접속·출석만으로 주는 보상은 두지 않는다. 재방문 전략 문서(§4.3, §8)가 경고한 “포인트로 소재 부족을
+      덮는” 구조를 피하기 위해서다.</p>
+    <p>④ <strong>모든 잔액과 소유권은 서버만 쓴다.</strong> 지금 그룹 스테이지가 쓰는 방식 —
+      규칙은 전부 닫고 callable이 Admin SDK로 검증·기록 — 을 지갑·인벤토리·방 저장에 그대로 적용한다.</p>
+    <p>⑤ <strong>남의 작품을 “전시”하는 것은 사본이 아니라 참조다.</strong> 작가가 공유를 멈추면 방에서도
+      사라진다. “공유 중단 = 실제 삭제”라는 지금의 약속(README §6, <code>unshareWork</code>)을 깨지 않기 위해서다.</p>
+  </div>
+
+  <p>아래 여섯은 결정이 끝났다. 본문의 다른 서술과 어긋나면 이 표가 우선한다. 기록은 <a href="#s20">§20</a>에 있다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>항목</th><th>결정</th><th>설계에 미치는 것</th></tr></thead>
+      <tbody>
+        <tr><th>토큰 이름</th><td><strong>잼 (Jam)</strong></td><td>§07. i18n 키·원장 문구·아이콘(잼 병 모양 키캡)</td></tr>
+        <tr><th>현금 결제</th><td><strong>하지 않는다. 계획도 없다</strong></td><td>원장에 획득/구매 구분 필드를 두지 않는다. 결제 관련 대비 설계 없음</td></tr>
+        <tr><th>그룹(회사) 기능</th><td><strong>“우리 반”으로 전환</strong></td><td>§13a. 코드·데이터는 그대로, 문구·진입점·대상(선생님)을 바꾼다</td></tr>
+        <tr><th>공개 방 목록</th><td><strong>연다</strong></td><td>§11. 보호자 확인을 거친 방만, 인기순 없음, 신고·숨김 포함. P2</td></tr>
+        <tr><th>픽셀 아트</th><td><strong>Codex가 담당</strong></td><td>§17a. 그림을 텍스트 픽셀맵으로 만들고 빌드 스크립트가 PNG 아틀라스로 굽는 파이프라인</td></tr>
+        <tr><th>계정 없는 꾸미기</th><td><strong>허용</strong></td><td>§14. 첫 방은 IndexedDB에서 시작. 잼·상점은 공유 관문 뒤</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 01 ──────────────────────────────────────────────── -->
+<section id="s01">
+  <div class="sec-head"><span class="n">01</span><h2>무엇이 바뀌나</h2></div>
+  <p>지금 키크의 단위는 <strong>작품 하나</strong>다. 만들고, 공유하고, 링크로 보여 주면 끝난다.
+    재방문 전략 문서가 짚었듯 “공유 다음에 무엇을 기다리고, 무엇을 다시 만들지”가 약하다.</p>
+  <p>미니룸은 단위를 <strong>방 하나</strong>로 키운다. 작품이 쌓일 자리가 생기고, 그 자리를 꾸밀 이유가 생기고,
+    친구에게 보여 줄 것이 “작품 링크”에서 “내 방”으로 바뀐다. 방은 계속 자라는 물건이라 다시 올 이유가 된다.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>지금 (v0.9.2)</th><th>개편 후</th></tr></thead>
+      <tbody>
+        <tr><th>홈</th><td>오늘의 미션 · 새로 만들기 · 내 작품 목록</td><td>내 방(미니룸). 미션은 방 위 한 줄, 작품 목록은 “서랍”</td></tr>
+        <tr><th>보여 주는 단위</th><td>작품 링크 <code>/w/:id</code></td><td>방 링크 <code>/r/:roomId</code> + 작품 링크(유지)</td></tr>
+        <tr><th>스테이지 탭</th><td>공개 작품 피드 + 그룹</td><td>“놀러 가기”: 친구 방 · 작품 · 우리 반</td></tr>
+        <tr><th>보상</th><td>없음 (재생 수·청취 수 집계만)</td><td>잼 — 공유·감상받기·놀러 가기·업적</td></tr>
+        <tr><th>쓸 곳</th><td>없음</td><td>가구 · 전시대 · 벽지/바닥 · 새 방 · 작품 수집</td></tr>
+        <tr><th>계정</th><td>익명 uid, 공유할 때 처음 생김</td><td>그대로. 지갑도 이 uid에 붙고, 복구 코드로 함께 돌아온다</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="found">
+    <span class="label">확인한 사실</span>
+    <p>기기 복구(<code>redeemRecoveryCode</code>)는 <strong>원래 uid</strong>로 커스텀 토큰을 끊어 준다
+      (<code>functions/index.js</code> 1877행 부근 <code>createCustomToken(uid)</code>).
+      그래서 지갑을 uid 기준으로 두면 기기를 바꿔도 잼과 방이 함께 돌아온다. 별도 이관 로직이 필요 없다.</p>
+  </div>
+</section>
+
+<!-- 02 ──────────────────────────────────────────────── -->
+<section id="s02">
+  <div class="sec-head"><span class="n">02</span><h2>초등학생이라는 관객</h2></div>
+  <p>design-overhaul.html은 이미 개인 모드의 관객을 초등학생으로 적었다. 이번 개편은 그 관객을
+    <strong>유일한 1차 관객</strong>으로 삼는다. 그러면 몇 가지가 설계 원칙이 아니라 제약이 된다.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>원칙</th><th>구체적으로</th><th>이미 있는 같은 결의 결정</th></tr></thead>
+      <tbody>
+        <tr><th>자유 입력 없음</th><td>방 이름·방명록·반응은 고르기만 한다. 방 이름은 “{별명}의 {테마}” + 꾸밈말 프리셋, 반응은 스티커 8종</td><td>별명 자동 생성(<code>nickname.ts</code>) — “개인정보와 욕설이 들어올 경로를 아예 없앤다”</td></tr>
+        <tr><th>돈이 오가지 않음</th><td>현금 충전·환전 없음. 잼은 키크 밖에서 가치가 없다</td><td>맞춤형 광고·행태정보 수집 없음(README)</td></tr>
+        <tr><th>사람 사이 이전 없음</th><td>선물·거래·대여 없음. 남의 작품 수집 시 작가 보상은 서버가 새로 찍는다(§12)</td><td>—</td></tr>
+        <tr><th>뽑기 없음</th><td>모든 아이템은 가격이 보이고 직접 고른다. 상자·확률·랜덤 보상 없음</td><td>—</td></tr>
+        <tr><th>잃을까 봐 오게 하지 않음</th><td>연속 출석이 끊겨서 사라지는 보상 없음. 계절 아이템은 다음 해에 돌아온다고 미리 말한다</td><td>재방문 전략 §8 “연속 방문 배지나 포인트만으로 해결하지 않는다”</td></tr>
+        <tr><th>모르는 사람이 찾아오지 않음</th><td>방은 기본이 “링크로만”. 공개 목록 노출은 보호자 확인 후(§11)</td><td>공유 관문의 보호자 확인(<code>ShareGateScreen</code>)</td></tr>
+        <tr><th>손가락은 크게</th><td>꾸미기 편집은 격자 스냅, 탭 목표 최소 44px, 되돌리기 상시</td><td>§07 “최소 탭 크기는 모드로 줄이지 않는다”</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="risk">
+    <span class="label">법률 검토가 필요한 것</span>
+    <p>README의 “정정 사항”이 말하듯 아동 개인정보의 수집 여부는 로그인 방식이 아니라 무엇을 모으는가로 판단된다.
+      지갑과 원장은 <strong>uid별 활동 기록</strong>이므로 새로 모으는 정보다. 방 레이아웃 자체는 개인정보가 아니지만
+      방 공개는 아이의 작품·별명을 더 넓게 노출한다. 출시 전에 보호자 확인 범위를 다시 검토받아야 한다.
+      이 문서는 그 판단을 대신하지 않는다.</p>
+  </div>
+</section>
+
+<!-- 03 ──────────────────────────────────────────────── -->
+<section id="s03">
+  <div class="sec-head"><span class="n">03</span><h2>핵심 루프</h2></div>
+  <div class="loop wide">
+    <span class="step">만들기</span><span class="arr">→</span>
+    <span class="step key">공유 +잼</span><span class="arr">→</span>
+    <span class="step">방에 전시</span><span class="arr">→</span>
+    <span class="step">방 링크 보내기</span><span class="arr">→</span>
+    <span class="step">친구가 놀러 와 플레이</span><span class="arr">→</span>
+    <span class="step key">감상받기 +잼</span><span class="arr">→</span>
+    <span class="step">상점에서 꾸미기</span><span class="arr">→</span>
+    <span class="step">전시 칸이 모자람</span><span class="arr">→</span>
+    <span class="step">다시 만들기</span>
+  </div>
+  <p>루프가 돌게 하는 장치는 <strong>전시 칸</strong>이다. 방에 놓을 수 있는 작품 수는 전시 가구의 칸 수로 정해진다(§05).
+    작품이 늘면 칸이 모자라고, 칸을 늘리려면 전시대나 새 방이 필요하고, 그 잼은 다시 작품을 만들어 공유해야 생긴다.
+    “만들기 → 보여 주기 → 꾸미기”가 서로를 당긴다.</p>
+  <p>두 번째 장치는 <strong>방문자</strong>다. 친구가 내 방에 와서 작품을 끝까지 들으면 나에게 잼이 생기고,
+    놀러 간 친구도 소량을 받는다(§08). 그래서 방 링크를 보내는 행동 자체가 이득이 되고, 링크를 받은 쪽도 갈 이유가 있다.</p>
+</section>
+
+<!-- 04 ──────────────────────────────────────────────── -->
+<section id="s04">
+  <div class="sec-head"><span class="n">04</span><h2>미니룸의 뼈대</h2></div>
+  <p>참고 이미지처럼 <strong>벽 두 면 + 바닥 한 면</strong>의 아이소메트릭 방이다. 그림체와 구도는 참고하되
+    이미지 속 아이템·캐릭터·이름은 가져오지 않고 모두 새로 그린다. “도토리”라는 이름도 다른 서비스의 화폐명이라 쓰지 않는다.</p>
+
+  <div class="mock-wrap wide">
+    <div class="phone" aria-label="내 방 화면 견본">
+      <div class="bar">
+        <div class="room-name">반짝고래42의 아늑한 방 ▾<small>방 1 / 2 · 작품 5 / 7칸</small></div>
+        <div class="coin"><i></i>320</div>
+      </div>
+      <div class="mission"><b>오늘의 미션</b> 우주에 갔을 때 나는 소리를 만들어 보세요 · 공유하면 +10</div>
+      <svg viewBox="0 0 480 280" role="img" aria-label="아이소메트릭 미니룸: 왼쪽 벽 액자, 진열장, 오른쪽 오락기, 바닥 받침대">
+        <!-- 벽 -->
+        <polygon points="20,70 240,20 240,160 20,210" fill="#F6C9D7"/>
+        <polygon points="240,20 460,70 460,210 240,160" fill="#F3B6C9"/>
+        <!-- 벽 무늬 -->
+        <g stroke="#EAA3BA" stroke-width="1" opacity="0.7">
+          <line x1="20" y1="110" x2="240" y2="60"/><line x1="20" y1="150" x2="240" y2="100"/>
+          <line x1="240" y1="60" x2="460" y2="110"/><line x1="240" y1="100" x2="460" y2="150"/>
+        </g>
+        <!-- 바닥 -->
+        <polygon points="240,160 460,210 240,260 20,210" fill="#FFF7EA"/>
+        <g stroke="#F1DEC4" stroke-width="1">
+          <line x1="185" y1="172.5" x2="405" y2="222.5"/><line x1="130" y1="185" x2="350" y2="235"/><line x1="75" y1="197.5" x2="295" y2="247.5"/>
+          <line x1="295" y1="172.5" x2="75" y2="222.5"/><line x1="350" y1="185" x2="130" y2="235"/><line x1="405" y1="197.5" x2="185" y2="247.5"/>
+        </g>
+        <!-- 러그 -->
+        <ellipse cx="250" cy="212" rx="70" ry="18" fill="#F6558C" opacity="0.35"/>
+
+        <!-- ① 왼쪽 벽 액자 2개 (각 1칸) -->
+        <g transform="matrix(1,-0.2273,0,1,58,104)">
+          <rect x="0" y="0" width="44" height="40" fill="#8B5A2B"/><rect x="4" y="4" width="36" height="32" fill="#FFFFFF"/>
+          <rect x="8" y="9" width="12" height="10" rx="2" fill="#ED7088"/><rect x="24" y="9" width="12" height="10" rx="2" fill="#2FA8EF"/>
+          <rect x="8" y="22" width="12" height="10" rx="2" fill="#3DBA64"/><rect x="24" y="22" width="12" height="10" rx="2" fill="#D38E22"/>
+        </g>
+        <g transform="matrix(1,-0.2273,0,1,118,90)">
+          <rect x="0" y="0" width="44" height="40" fill="#8B5A2B"/><rect x="4" y="4" width="36" height="32" fill="#FFFFFF"/>
+          <rect x="8" y="9" width="12" height="10" rx="2" fill="#B780F0"/><rect x="24" y="9" width="12" height="10" rx="2" fill="#B780F0"/>
+          <rect x="8" y="22" width="12" height="10" rx="2" fill="#2FA8EF"/><rect x="24" y="22" width="12" height="10" rx="2" fill="#ED7088"/>
+        </g>
+        <circle cx="64" cy="98" r="9" fill="#B0561A"/><text x="64" y="102" font-size="11" text-anchor="middle" fill="#fff" font-family="sans-serif">1</text>
+
+        <!-- ② 진열장 (3칸) -->
+        <g>
+          <polygon points="60,150 110,139 110,215 60,226" fill="#C98A55"/>
+          <polygon points="110,139 124,142 124,218 110,215" fill="#A86D3D"/>
+          <g transform="matrix(1,-0.22,0,1,64,154)">
+            <rect x="0" y="0" width="42" height="18" fill="#FFF3E2"/>
+            <rect x="0" y="24" width="42" height="18" fill="#FFF3E2"/>
+            <rect x="0" y="48" width="42" height="18" fill="#FFF3E2"/>
+            <rect x="3" y="6" width="8" height="8" rx="1.5" fill="#ED7088"/><rect x="12" y="6" width="8" height="8" rx="1.5" fill="#ED7088"/><rect x="21" y="6" width="8" height="8" rx="1.5" fill="#F6558C"/><rect x="30" y="6" width="8" height="8" rx="1.5" fill="#FFFFFF" stroke="#ED7088"/>
+            <rect x="3" y="30" width="8" height="8" rx="1.5" fill="#3DBA64"/><rect x="12" y="30" width="8" height="8" rx="1.5" fill="#2FA8EF"/><rect x="21" y="30" width="8" height="8" rx="1.5" fill="#3DBA64"/><rect x="30" y="30" width="8" height="8" rx="1.5" fill="#2FA8EF"/>
+            <rect x="3" y="54" width="8" height="8" rx="1.5" fill="#D38E22"/><rect x="12" y="54" width="8" height="8" rx="1.5" fill="#D38E22"/><rect x="21" y="54" width="8" height="8" rx="1.5" fill="#B780F0"/><rect x="30" y="54" width="8" height="8" rx="1.5" fill="#D38E22"/>
+          </g>
+        </g>
+        <circle cx="54" cy="150" r="9" fill="#B0561A"/><text x="54" y="154" font-size="11" text-anchor="middle" fill="#fff" font-family="sans-serif">2</text>
+
+        <!-- ③ 오락기 (1칸, 리플레이 데모) -->
+        <g>
+          <polygon points="360,118 396,126 396,214 360,206" fill="#5B4BC4"/>
+          <polygon points="396,126 414,122 414,210 396,214" fill="#43369A"/>
+          <g transform="matrix(1,0.2222,0,1,364,128)">
+            <rect x="0" y="0" width="28" height="26" fill="#161A21"/>
+            <rect x="3" y="4" width="10" height="8" rx="1.5" fill="#F6558C"/><rect x="15" y="4" width="10" height="8" rx="1.5" fill="#FFD400"/>
+            <rect x="3" y="14" width="10" height="8" rx="1.5" fill="#2FA8EF"/><rect x="15" y="14" width="10" height="8" rx="1.5" fill="#3DBA64"/>
+          </g>
+          <text x="378" y="196" font-size="9" fill="#FFE9F3" font-family="sans-serif" text-anchor="middle">▶</text>
+        </g>
+        <circle cx="356" cy="114" r="9" fill="#B0561A"/><text x="356" y="118" font-size="11" text-anchor="middle" fill="#fff" font-family="sans-serif">3</text>
+
+        <!-- ④ 바닥 받침대 + 미니 키보드 (1칸) -->
+        <g>
+          <polygon points="230,200 262,207 262,222 230,215" fill="#FFFFFF" stroke="#F1CEDD"/>
+          <polygon points="230,200 262,207 282,202 250,195" fill="#FFE9F3" stroke="#F1CEDD"/>
+          <g transform="matrix(1,0.22,0.9,-0.2,236,197)">
+            <rect x="0" y="0" width="8" height="8" rx="1.5" fill="#ED7088"/><rect x="10" y="0" width="8" height="8" rx="1.5" fill="#2FA8EF"/>
+            <rect x="20" y="0" width="8" height="8" rx="1.5" fill="#3DBA64"/><rect x="30" y="0" width="8" height="8" rx="1.5" fill="#B780F0"/>
+          </g>
+        </g>
+        <circle cx="222" cy="196" r="9" fill="#B0561A"/><text x="222" y="200" font-size="11" text-anchor="middle" fill="#fff" font-family="sans-serif">4</text>
+
+        <!-- ⑤ 창문 (오른쪽 벽 장식) -->
+        <g transform="matrix(1,0.2273,0,1,270,48)">
+          <rect x="0" y="0" width="54" height="42" fill="#FFFFFF"/><rect x="4" y="4" width="46" height="34" fill="#9FD4F7"/>
+          <line x1="27" y1="4" x2="27" y2="38" stroke="#FFFFFF" stroke-width="3"/><line x1="4" y1="21" x2="50" y2="21" stroke="#FFFFFF" stroke-width="3"/>
+        </g>
+        <!-- ⑥ 화분 (소품) -->
+        <g><rect x="420" y="198" width="18" height="14" fill="#D38E22"/><circle cx="429" cy="190" r="12" fill="#3DBA64"/></g>
+        <circle cx="300" cy="44" r="9" fill="#B0561A"/><text x="300" y="48" font-size="11" text-anchor="middle" fill="#fff" font-family="sans-serif">5</text>
+        <!-- 방 넘기기 -->
+        <circle cx="452" cy="140" r="15" fill="#3D2A46" opacity="0.85"/><text x="452" y="145" font-size="14" text-anchor="middle" fill="#fff" font-family="sans-serif">›</text>
+      </svg>
+      <div class="tools"><span class="on">꾸미기</span><span>서랍</span><span>상점</span><span>보내기</span></div>
+      <div class="nav"><span class="on">내 방</span><span>놀러 가기</span><span>만들기</span></div>
+    </div>
+    <div>
+      <ol class="legend">
+        <li><div><strong>액자(벽, 1칸)</strong> — 작품의 키캡 넷을 2×2로 건다. 미술관 테마에서는 아래에 제목 라벨이 붙는다.</div></li>
+        <li><div><strong>진열장(바닥, 3칸)</strong> — 칸마다 작품 하나. 그 작품의 실제 키캡 4개(색·그림)를 2×2로 작게 보여 준다.</div></li>
+        <li><div><strong>오락기(바닥, 1칸)</strong> — 화면에서 리플레이가 소리 없이 데모로 돈다. 누르면 플레이 시트가 열린다.</div></li>
+        <li><div><strong>받침대(바닥, 1칸)</strong> — 스타터 전시대. 가장 싼 1칸 전시 가구.</div></li>
+        <li><div><strong>창문·화분</strong> — 장식만 하는 가구. 전시 칸이 없다.</div></li>
+      </ol>
+      <p style="font-size:var(--step--1);color:var(--text-dim)">방 안에 작품을 그릴 때 썸네일 PNG가 아니라 <strong>작품의 키캡 데이터</strong>
+        (<code>keys[].appearance.baseColor</code>, <code>artAssetId</code>)로 미니 키캡을 그린다. 그래야 같은 작품이 전시대마다,
+        테마마다 다른 모습으로 놓일 수 있다(§05). 썸네일(<code>thumb</code> 함수)은 방 목록·공유 미리보기에만 쓴다.</p>
+    </div>
+  </div>
+
+  <h3>격자와 면</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>면</th><th>격자</th><th>놓이는 것</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr><th>바닥 <code>floor</code></th><td>6 × 6 칸</td><td>가구 · 전시 가구 · 소품</td><td>아이템마다 차지 칸(1×1, 2×1, 2×2)</td></tr>
+        <tr><th>왼쪽 벽 <code>wallL</code></th><td>6 칸 × 3 줄</td><td>벽 장식 · 벽걸이 전시(액자, 갤러리 벽)</td><td>한 칸 = 바닥 한 변(가로 16px) × 높이 32px. 액자·창문은 2칸</td></tr>
+        <tr><th>오른쪽 벽 <code>wallR</code></th><td>6 칸 × 3 줄</td><td>같음</td><td>초안은 8×8이었다. 360px 폭에서 한 칸이 CSS 32px로 작아져 P0에서 6×6으로 줄였다</td></tr>
+        <tr><th>방 전체 <code>room</code></th><td>—</td><td>벽지 · 바닥재 · 조명 · 방 음악</td><td>칸을 차지하지 않는 “설정형” 아이템</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>바닥 칸 <code>(x, y)</code>는 화면 좌표 <code>((x − y)·w/2, (x + y)·h/2)</code>로 옮기고, <code>x + y</code>가 큰 것을 앞에 그린다.
+    회전은 두 방향(<code>rot: 0 | 1</code>)만 둔다 — 네 방향이면 그릴 그림이 두 배가 되고, 아이에게 회전 버튼 하나면 충분하다.
+    한 방에 놓는 아이템은 최대 40개, 작품은 최대 12개다. 방문자가 방 하나를 열 때 불러오는 양을 묶어 두기 위해서다.</p>
+  <p><strong>구현(P0):</strong> 방은 <strong>캔버스에 원본 픽셀 단위로</strong> 그리고, 기기 픽셀 기준 정수 배율로만 키운다(<code>RoomView.tsx</code>).
+    초안의 DOM 배치는 버렸다 — 벽 기울기를 CSS skew로 주면 픽셀이 다시 샘플링돼 견본 시트에서 승인한 모습과 달라진다.
+    캔버스는 견본 시트(<code>scripts/build-room-atlas.mjs</code>)와 같은 계산(<code>src/room-model/geometry.ts</code>)으로 열 단위로 밀어 그린다.
+    누를 수 있는 전시 칸만 캔버스 위에 투명 <code>&lt;button&gt;</code>으로 얹어 탭 판정·접근성 라벨·포커스를 브라우저에 맡긴다.
+    작품은 썸네일이 아니라 그 작품의 키캡 바탕색 넷을 2×2로 그린다.</p>
+</section>
+
+<!-- 05 ──────────────────────────────────────────────── -->
+<section id="s05">
+  <div class="sec-head"><span class="n">05</span><h2>방 테마와 전시 스타일</h2></div>
+  <p>“방마다 다른 스타일로 작품을 전시한다”를 두 겹으로 구현한다.</p>
+  <ol>
+    <li><strong>전시 가구</strong>가 작품을 담는 <em>형태</em>를 정한다 — 진열장의 미니 키보드, 액자의 2×2, 오락기의 화면.</li>
+    <li><strong>방 테마</strong>가 그 형태 위에 입히는 <em>표현</em>을 정한다 — 받침의 재질, 라벨 모양, 조명, 입장 효과음.</li>
+  </ol>
+  <p>그래서 같은 작품이라도 “아늑한 방”의 나무 진열장에서는 따뜻한 조명 아래 놓이고, “오락실”의 오락기에서는
+    네온 테두리와 함께 데모가 돌고, “미술관”의 액자에서는 흰 벽에 제목 카드가 붙는다.
+    테마는 방을 살 때 정하고 바꿀 수 없다(벽지·바닥은 바꿀 수 있다). 테마가 방의 정체성이어야 “방을 하나 더 산다”가 의미를 가진다.</p>
+
+  <h3>방 테마 — 첫 출시 3종, 이후 4종</h3>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>테마</th><th>얻는 법</th><th>전시 표현</th><th>고유 전시 가구</th><th>입장 효과음</th><th>단계</th></tr></thead>
+      <tbody>
+        <tr class="win"><th>아늑한 방</th><td>첫 방 무료</td><td>나무 받침 · 따뜻한 스탠드 조명 · 손글씨 라벨</td><td>3단 나무 진열장</td><td><code>tok@1</code></td><td><span class="chip p0">P0</span></td></tr>
+        <tr><th>오락실</th><td>구매</td><td>네온 테두리 · 화면 안 데모 재생 · 점수판 라벨(재생 수)</td><td>오락기 캐비닛</td><td>8비트 동전 소리</td><td><span class="chip p1">P1</span></td></tr>
+        <tr><th>미술관</th><td>구매</td><td>흰 벽 · 핀 조명 · 작품명/작가 카드</td><td>갤러리 벽(4칸)</td><td>조용한 발소리</td><td><span class="chip p1">P1</span></td></tr>
+        <tr><th>콘서트홀</th><td>구매</td><td>무대 위 1작품 스포트라이트, 나머지는 객석 쪽 포스터</td><td>무대(1칸, 크게)</td><td>박수</td><td><span class="chip p2">P2</span></td></tr>
+        <tr><th>우주 정거장</th><td>구매</td><td>떠다니는 캡슐 · 별빛</td><td>무중력 캡슐</td><td>삐뽀 신호음</td><td><span class="chip p2">P2</span></td></tr>
+        <tr><th>바닷속</th><td>구매</td><td>조개 받침 · 물방울 · 흔들리는 빛</td><td>조개 진열대</td><td>뽀글</td><td><span class="chip p3">P3</span></td></tr>
+        <tr><th>숲속 오두막</th><td>업적(작품 20개 공유)</td><td>그루터기 받침 · 반딧불</td><td>그루터기 3개</td><td>새소리</td><td><span class="chip p3">P3</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>고유 전시 가구는 <strong>그 테마의 방에서만 놓을 수 있다</strong>. 이것이 방을 여러 개 갖는 실질적 이유다 —
+    오락기에 걸고 싶은 작품이 있으면 오락실이 있어야 한다. 반대로 일반 전시 가구(받침대·액자·진열장)는 어느 방에나 놓인다.</p>
+
+  <h3>전시 가구 — 작품을 담는 그릇</h3>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>전시 가구</th><th>면</th><th>칸</th><th>작품 표현</th><th>방문자가 누르면</th><th class="r">가격</th></tr></thead>
+      <tbody>
+        <tr><th>작은 받침대</th><td>바닥 1×1</td><td class="r">1</td><td>윗면에 키캡 2×2</td><td>플레이 시트</td><td class="r">스타터 · 40</td></tr>
+        <tr><th>나무 액자</th><td>벽 2칸</td><td class="r">1</td><td>키캡 2×2</td><td>플레이 시트</td><td class="r">스타터 · 50</td></tr>
+        <tr><th>3단 진열장</th><td>바닥 1×1</td><td class="r">3</td><td>칸마다 키캡 2×2</td><td>줄을 고른 뒤 플레이 시트</td><td class="r">120</td></tr>
+        <tr><th>유리 진열장</th><td>바닥 1×1</td><td class="r">1</td><td>빛나는 키캡 2×2 (수집·공식 작품 강조용)</td><td>플레이 시트</td><td class="r">100</td></tr>
+        <tr><th>갤러리 벽</th><td>벽 6칸</td><td class="r">4</td><td>액자 4개 + 라벨</td><td>플레이 시트</td><td class="r">미술관 · 160</td></tr>
+        <tr><th>오락기</th><td>바닥 1×1</td><td class="r">1</td><td>화면 속 무음 리플레이 데모</td><td>바로 “직접 눌러 보기”</td><td class="r">오락실 · 150</td></tr>
+        <tr><th>주크박스</th><td>바닥 1×1</td><td class="r">6</td><td>음반 6장</td><td>방 음악으로 차례 재생</td><td class="r">200 · <span class="chip p2">P2</span></td></tr>
+        <tr><th>무대</th><td>바닥 2×2</td><td class="r">1</td><td>큰 키캡 4개 + 스포트라이트</td><td>공연(리플레이) 바로 시작</td><td class="r">콘서트홀 · 180</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>칸 하나에는 작품 하나만 들어간다. 같은 작품을 같은 방의 두 칸에 걸 수는 없지만 다른 방에는 걸 수 있다.
+    빈 칸은 방문자에게 보이지 않고, 주인에게만 “＋ 작품 걸기”로 보인다.</p>
+</section>
+
+<!-- 06 ──────────────────────────────────────────────── -->
+<section id="s06">
+  <div class="sec-head"><span class="n">06</span><h2>아이템 체계</h2></div>
+  <p>아이템은 <strong>어디에 놓이는가(분류)</strong>와 <strong>어떻게 얻는가(경로)</strong> 두 축으로 정리한다.
+    등급(희귀도)은 두지 않는다 — 희귀도는 뽑기가 있을 때 의미가 있고, 여기는 뽑기가 없다. 대신 가격대가 그 역할을 한다.</p>
+
+  <h3>분류 — 놓이는 곳</h3>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>분류</th><th>코드</th><th>면</th><th>예</th><th class="r">가격대</th><th class="r">첫 출시 수량</th></tr></thead>
+      <tbody>
+        <tr><th>전시 가구</th><td><code>display</code></td><td>바닥·벽</td><td>§05 표</td><td class="r">40–200</td><td class="r">6</td></tr>
+        <tr><th>가구</th><td><code>furniture</code></td><td>바닥</td><td>책상 · 의자 · 침대 · 소파 · 책장 · 피아노</td><td class="r">50–150</td><td class="r">12</td></tr>
+        <tr><th>소품</th><td><code>decor</code></td><td>바닥</td><td>화분 · 인형 · 쿠션 · 러그 · 장난감 상자 · 키캡 쿠션</td><td class="r">15–40</td><td class="r">14</td></tr>
+        <tr><th>벽 장식</th><td><code>wall</code></td><td>벽</td><td>창문 · 시계 · 포스터 · 화환 · 선반 · 깃발</td><td class="r">20–60</td><td class="r">10</td></tr>
+        <tr><th>벽지 · 바닥재</th><td><code>surface</code></td><td>방 전체</td><td>체크 벽지 · 별 벽지 · 마루 · 타일 · 카펫</td><td class="r">60–120</td><td class="r">8</td></tr>
+        <tr><th>빛 · 분위기</th><td><code>ambient</code></td><td>방 전체</td><td>무드등 · 창밖 풍경(밤하늘/눈) · 반짝이</td><td class="r">40–100</td><td class="r">4 · <span class="chip p2">P2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>경로 — 얻는 방법</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>경로</th><th>뜻</th><th>규칙</th></tr></thead>
+      <tbody>
+        <tr><th>스타터</th><td>첫 방과 함께 무료로 받는 묶음</td><td>받침대 · 액자 · 책상 · 의자 · 창문 · 화분 · 기본 벽지/바닥. 팔 수 없고 다시 받을 수 없다</td></tr>
+        <tr><th>상점</th><td>언제나 잼으로 산다</td><td>가격 고정. 같은 아이템을 여러 개 살 수 있다(아이템별 보유 상한 10)</td></tr>
+        <tr><th>계절</th><td>기간 동안 상점에 나온다</td><td>매년 같은 계절에 다시 나온다고 상점에 미리 적는다. “지금 아니면 영영”을 만들지 않는다</td></tr>
+        <tr><th>업적</th><td>돈으로는 살 수 없다</td><td>특정 행동의 기념품. 예: 첫 공유 트로피, 작품 20개 “황금 키캡”. 자랑거리 역할</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>아이템 정의와 버전</h3>
+  <p>작품의 프리셋 규칙(<code>types.ts</code>: “프리셋을 고칠 때는 기존 값을 바꾸지 말고 <code>squish@2</code>를 추가한다”)을 아이템에도 그대로 적용한다.
+    방 문서는 아이템 id만 저장하므로, id가 가리키는 그림이나 크기가 바뀌면 남의 방 배치가 깨진다.</p>
+<pre><code><span class="c">// src/room-model/catalog.ts — 화면도 서버도 모르는 순수 데이터 (missions.ts와 같은 자리)</span>
+export type ItemDef = {
+  id: string;                 <span class="c">// 'shelf-3@1'. 바꾸지 않는다. 고치면 '@2'를 추가</span>
+  category: 'display' | 'furniture' | 'decor' | 'wall' | 'surface' | 'ambient';
+  surface: 'floor' | 'wall' | 'room';
+  footprint: [w: number, h: number];  <span class="c">// 바닥 칸 또는 벽 칸</span>
+  slots: number;              <span class="c">// 전시 칸. 전시 가구가 아니면 0</span>
+  themeOnly: ThemeId | null;  <span class="c">// 고유 전시 가구면 그 테마</span>
+  source: 'starter' | 'shop' | 'season' | 'achievement';
+  price: number | null;       <span class="c">// 상점·계절만. 나머지는 null</span>
+  season?: { from: string; to: string };  <span class="c">// 'MM-DD'. 해마다 반복</span>
+  sprite: string;             <span class="c">// 아틀라스 키. 회전 두 방향은 '-r0' '-r1'</span>
+};</code></pre>
+  <p>가격과 칸 수는 <strong>서버에도 같은 표</strong>가 있어야 한다 — 가격을 클라이언트가 보내면 0잼으로 살 수 있다.
+    <code>functions/</code>는 별도 패키지이므로 <code>functions/catalog.js</code>에 같은 표를 두고,
+    루트 테스트에서 두 표를 import해 id·가격·칸 수가 같은지 비교한다(<code>trace.test.ts</code>가 표 누락을 잡는 것과 같은 방식).</p>
+</section>
+
+<!-- 07 ──────────────────────────────────────────────── -->
+<section id="s07">
+  <div class="sec-head"><span class="n">07</span><h2>토큰 — 잼</h2></div>
+  <p><strong>확정: 잼(Jam).</strong> 두 뜻이 겹치는 이름이다 — 음악의 <em>잼(jam session)</em>, 함께 소리를 맞춰 노는 것.
+    그리고 아이들 말의 <em>잼</em>, 재미. 키크가 소리를 만들어 노는 앱이라는 점과 둘 다 맞닿는다.
+    영어판도 같은 이름 Jam을 쓴다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>자리</th><th>한국어</th><th>영어</th></tr></thead>
+      <tbody>
+        <tr><th>단위</th><td>잼 30개 · 30잼 (화면 표기는 아이콘 + 숫자)</td><td>30 Jam</td></tr>
+        <tr><th>얻었을 때</th><td>“잼 +20! 고양이 합창이 공유됐어”</td><td>“+20 Jam! Cat Choir is shared”</td></tr>
+        <tr><th>모자랄 때</th><td>“잼이 12개 더 있어야 해”</td><td>“You need 12 more Jam”</td></tr>
+        <tr><th>아이콘</th><td colspan="2">키캡 모양 뚜껑을 덮은 작은 잼 병. 분홍(딸기) 한 색. 16·24·32px 세 크기를 픽셀 아트로 그린다(§17a)</td></tr>
+        <tr><th>코드 이름</th><td colspan="2"><code>jam</code> — <code>wallets/{uid}.balance</code>는 단위 없는 정수, 표시만 <code>t('jam.amount', n)</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>“잼있다”의 줄임과 겹치는 것은 의도다. 다만 화면 문구에서 말장난을 반복하지 않는다 — 처음 한 번은 귀엽지만 매번 보면 지친다.</p>
+
+  <h3>잼의 다섯 가지 규칙</h3>
+  <ol>
+    <li><strong>한 종류뿐이다.</strong> 무료 재화/유료 재화를 나누지 않는다. 아이가 두 화폐의 환율을 이해할 필요가 없다.</li>
+    <li><strong>돈으로 사지 못하고, 돈으로 바꾸지 못한다.</strong> 키크 밖에서 가치가 없다. 현금 결제는 계획에도 없으므로 결제를 대비한 필드·화면·문구를 만들지 않는다.</li>
+    <li><strong>남에게 주지 못한다.</strong> 선물·거래·송금이 없다. 아이들 사이에서 “잼 내놔”가 성립하지 않게 한다.</li>
+    <li><strong>서버만 쓴다.</strong> 잔액은 <code>wallets/{uid}</code>에 있고 규칙상 클라이언트 쓰기는 닫혀 있다. 모든 증감은 원장 한 줄을 남긴다.</li>
+    <li><strong>하루에 벌 수 있는 양에 상한이 있다.</strong> 업적을 뺀 일일 획득은 200잼까지. 상한에 닿으면 “오늘은 다 모았어! 내일 또 만나” 한 줄만 보인다.</li>
+  </ol>
+</section>
+
+<!-- 08 ──────────────────────────────────────────────── -->
+<section id="s08">
+  <div class="sec-head"><span class="n">08</span><h2>얻는 길</h2></div>
+  <p>획득은 네 갈래로 나눈다. 비중은 <strong>창작 &gt; 관객 반응 &gt; 탐험</strong> 순서가 되게 잡았다.
+    놀러 다니기만 해서는 방을 꾸밀 수 없고, 만들어야 한다.</p>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>갈래</th><th>행동</th><th class="r">잼</th><th>한도</th><th>판정 (서버)</th></tr></thead>
+      <tbody>
+        <tr class="group"><th colspan="5">A · 창작 — 주력</th></tr>
+        <tr><th>작품 공유</th><td>공유 관문을 통과해 <code>visibility</code>가 <code>link</code> 또는 <code>group</code>이 됨</td><td class="r">20</td><td>하루 3작품</td><td>작품당 1회 · 품질 기준(§16) 통과</td></tr>
+        <tr><th>미션 작품</th><td>오늘의 미션을 걸고 만든 작품을 공유</td><td class="r">+10</td><td>하루 1회</td><td>작품에 <code>missionDay</code> 기록, 공유일 = 미션일</td></tr>
+        <tr><th>비밀 넣기</th><td>비밀 반응이 1개 이상 든 작품을 공유</td><td class="r">+5</td><td>공유 보상에 포함</td><td><code>secrets.length ≥ 1</code></td></tr>
+        <tr class="group"><th colspan="5">B · 관객 반응 — 내 작품이 받는 것</th></tr>
+        <tr><th>끝까지 들어 줌</th><td>다른 사람이 내 작품을 끝까지 재생</td><td class="r">2</td><td>하루 30</td><td>(작품, 감상자) 쌍당 평생 1회 · 감상자 자격(§16)</td></tr>
+        <tr><th>수집됨</th><td>다른 사람이 내 작품을 자기 방에 수집</td><td class="r">10</td><td>하루 50</td><td>(작품, 수집자) 쌍당 1회. 서버가 새로 발행(§12)</td></tr>
+        <tr><th>스티커 받음</th><td>방문자가 내 방에 반응 스티커를 붙임</td><td class="r">1</td><td>하루 20</td><td>(방, 방문자, 날짜)당 1회</td></tr>
+        <tr class="group"><th colspan="5">C · 탐험 — 놀러 가는 쪽</th></tr>
+        <tr><th>놀러 가기</th><td>남의 방에서 작품 하나 이상 끝까지 플레이</td><td class="r">3</td><td>하루 5방</td><td>(방, 날짜)당 1회 · 자기 방 제외</td></tr>
+        <tr><th>비밀 발견</th><td>남의 작품에서 비밀 반응을 찾음</td><td class="r">2</td><td>하루 10</td><td>(작품, 비밀)당 평생 1회</td></tr>
+        <tr class="group"><th colspan="5">D · 리듬과 업적</th></tr>
+        <tr><th>주간 도장</th><td>한 주(월–일, 한국 시간)에 서로 다른 3일 작품 공유</td><td class="r">50</td><td>주 1회</td><td>원장의 공유 날짜로 계산. 못 채워도 잃는 것 없음</td></tr>
+        <tr><th>업적</th><td>평생 1회짜리 기념 (아래 표)</td><td class="r">20–150</td><td>일일 상한 밖</td><td>원장 키 <code>ach:{id}</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>업적 — 처음 몇 주를 안내하는 길</h3>
+  <p>업적은 보상이라기보다 <strong>튜토리얼</strong>이다. 순서대로 하면 키크의 기능을 한 번씩 다 쓰게 된다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>업적</th><th>조건</th><th class="r">잼</th><th>기념품</th></tr></thead>
+      <tbody>
+        <tr><th>첫 무대</th><td>첫 작품 공유</td><td class="r">100</td><td>“첫 공연” 포스터(벽 장식)</td></tr>
+        <tr><th>집들이</th><td>내 방에 아이템 5개 배치</td><td class="r">30</td><td>—</td></tr>
+        <tr><th>첫 나들이</th><td>처음으로 남의 방에 놀러 가 플레이</td><td class="r">20</td><td>—</td></tr>
+        <tr><th>비밀 요원</th><td>비밀 반응을 넣은 작품 첫 공유</td><td class="r">30</td><td>돋보기 소품</td></tr>
+        <tr><th>단골 작가</th><td>작품 5개 공유</td><td class="r">80</td><td>—</td></tr>
+        <tr><th>누군가의 보물</th><td>내 작품이 처음으로 수집됨</td><td class="r">50</td><td>리본 액자</td></tr>
+        <tr><th>황금 키캡</th><td>작품 20개 공유</td><td class="r">150</td><td>황금 키캡 트로피 · 숲속 오두막 방 열쇠</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>업적 합계는 460잼이다. 이 중 첫 주 안에 보통 받게 되는 것(첫 무대·집들이·첫 나들이·비밀 요원)이 180잼이다.</p>
+
+  <h3>주지 않는 것</h3>
+  <ul>
+    <li><strong>접속·출석 보상</strong> — 열기만 해도 받는 보상은 “열고 닫는” 행동만 늘린다.</li>
+    <li><strong>재생 수(누른 횟수) 보상</strong> — 지금 <code>recordPlay</code>의 <code>presses</code>는 클라이언트가 보내는 값이다. 돈이 걸리면 위조 대상이 된다.</li>
+    <li><strong>그룹 청취 보상</strong> — 그룹의 <code>uniqueListeners</code>는 회차 집계이고, 회사·반 활동에 화폐가 섞이면 참여 의미가 바뀐다. 그룹 작품은 A(공유)만 받는다.</li>
+    <li><strong>광고 시청 보상</strong> — README가 맞춤형 광고를 넣지 않는다고 약속한다.</li>
+  </ul>
+</section>
+
+<!-- 09 ──────────────────────────────────────────────── -->
+<section id="s09">
+  <div class="sec-head"><span class="n">09</span><h2>쓰는 곳과 가격</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>사용처</th><th class="r">잼</th><th>메모</th></tr></thead>
+      <tbody>
+        <tr><th>소품</th><td class="r">15–40</td><td>첫 공유 한 번이면 하나는 산다 — 첫 구매가 첫날에 일어나야 한다</td></tr>
+        <tr><th>벽 장식</th><td class="r">20–60</td><td></td></tr>
+        <tr><th>가구</th><td class="r">50–150</td><td></td></tr>
+        <tr><th>전시 가구</th><td class="r">40–200</td><td>칸당 약 40으로 맞춘다(진열장 3칸 120, 갤러리 벽 4칸 160)</td></tr>
+        <tr><th>벽지 · 바닥재</th><td class="r">60–120</td><td>방 전체 인상이 바뀌는 큰 구매</td></tr>
+        <tr><th>작품 수집</th><td class="r">30</td><td>남의 공개 작품을 내 방에 전시할 권리. 작가에게 10이 새로 발행된다</td></tr>
+        <tr><th>공식 작품</th><td class="r">60–120</td><td>운영자가 만든 작품. 계절 테마 · 특별 비밀 반응 포함</td></tr>
+        <tr class="win"><th>새 방</th><td class="r">400 / 700 / 1000</td><td>두 번째 400, 세 번째 700, 네 번째부터 1000. 최대 6방. 여기에 테마 값 추가</td></tr>
+        <tr><th>테마 값</th><td class="r">+0 / +100 / +250</td><td>아늑한 방 +0, 오락실·미술관 +100, 콘서트홀·우주 정거장·바닷속 +250</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>새 방은 <strong>“방 칸”을 사는 값 + 테마 값</strong>으로 나눴다. 방 칸 값이 올라가는 이유는 방이 여섯 개쯤 되면 꾸밀 동기가 분산되고,
+    방문자도 다 둘러보지 않기 때문이다. 칸 값이 오를수록 “정말 다른 스타일의 방이 필요할 때”만 사게 된다.</p>
+  <p><strong>되팔기는 없다.</strong> 되팔기를 열면 사고팔기 반복으로 실수를 되돌릴 수 있지만, 가격 비교·손익 계산이 놀이의 중심이 된다.
+    대신 <strong>산 지 10분 안에는 전액 취소</strong>를 허용한다 — 아이가 잘못 눌렀을 때를 위한 것이다. 배치한 아이템은 언제든 인벤토리로 돌아간다.</p>
+</section>
+
+<!-- 10 ──────────────────────────────────────────────── -->
+<section id="s10">
+  <div class="sec-head"><span class="n">10</span><h2>경제 시뮬레이션</h2></div>
+  <p>아래 숫자는 <strong>출발값</strong>이다. 실제 행동 데이터로 검증하지 않았고, P1 출시 후 4주 원장을 보고 조정한다.
+    조정은 가격을 올리는 쪽이 아니라 획득·한도를 바꾸는 쪽으로 한다 — 이미 산 아이를 손해 보게 하지 않기 위해서다.</p>
+
+  <h3>세 사용자의 한 주 (업적 제외)</h3>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>항목</th><th class="r">가볍게<br>주 2일</th><th class="r">보통<br>주 4일</th><th class="r">열심<br>매일</th></tr></thead>
+      <tbody>
+        <tr><th>작품 공유 ×20</th><td class="r">1개 · 20</td><td class="r">4개 · 80</td><td class="r">14개 · 280</td></tr>
+        <tr><th>미션 작품 ×10</th><td class="r">0</td><td class="r">2번 · 20</td><td class="r">7번 · 70</td></tr>
+        <tr><th>비밀 넣기 ×5</th><td class="r">0</td><td class="r">0</td><td class="r">3번 · 15</td></tr>
+        <tr><th>끝까지 들어 줌 ×2</th><td class="r">4명 · 8</td><td class="r">15명 · 30</td><td class="r">60명 · 120</td></tr>
+        <tr><th>수집됨 ×10</th><td class="r">0</td><td class="r">1번 · 10</td><td class="r">5번 · 50</td></tr>
+        <tr><th>스티커 받음 ×1</th><td class="r">0</td><td class="r">5</td><td class="r">20</td></tr>
+        <tr><th>놀러 가기 ×3</th><td class="r">2방 · 6</td><td class="r">8방 · 24</td><td class="r">25방 · 75</td></tr>
+        <tr><th>비밀 발견 ×2</th><td class="r">0</td><td class="r">3번 · 6</td><td class="r">10번 · 20</td></tr>
+        <tr><th>주간 도장</th><td class="r">0</td><td class="r">50</td><td class="r">50</td></tr>
+        <tr class="win"><th>한 주 합계</th><td class="r">약 35</td><td class="r">약 225</td><td class="r">약 700</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>목표로 삼는 시간표</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>사건</th><th>가볍게</th><th>보통</th><th>열심</th></tr></thead>
+      <tbody>
+        <tr><th>첫 구매(소품)</th><td>첫 공유 당일</td><td>첫날</td><td>첫날</td></tr>
+        <tr><th>전시 칸 부족(스타터 2칸)</th><td>2주 차</td><td>첫 주</td><td>첫날</td></tr>
+        <tr><th>진열장 구매(120)</th><td>3–4주 차</td><td>첫 주</td><td>첫날</td></tr>
+        <tr><th>두 번째 방(오락실 500)</th><td>사실상 안 옴</td><td>2–3주 차</td><td>첫 주 끝</td></tr>
+        <tr><th>여섯 번째 방까지</th><td>—</td><td>약 6개월</td><td>약 2개월</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>“가볍게” 사용자가 두 번째 방에 닿지 않는 것은 의도다. 그 사용자의 목표는 첫 방을 채우는 것이고, 첫 방은 무료 스타터로도 의미 있게 꾸며진다.
+    두 번째 방이 “조금만 더 하면” 보이는 거리에 있어야 하는 사람은 “보통” 사용자다.</p>
+
+  <div class="risk">
+    <span class="label">인플레이션 경계선</span>
+    <p>“열심” 사용자는 두 달이면 살 것이 없어진다. 그때 필요한 것은 더 비싼 아이템이 아니라 <strong>새 계절 아이템과 새 테마</strong>다.
+      즉 이 경제는 콘텐츠(픽셀 아트) 공급 속도에 묶여 있다. 분기마다 계절 아이템 8–10종, 반기마다 테마 1종을 낼 수 없다면
+      일일 상한을 200보다 낮춰야 한다.</p>
+  </div>
+</section>
+
+<!-- 11 ──────────────────────────────────────────────── -->
+<section id="s11">
+  <div class="sec-head"><span class="n">11</span><h2>방문과 플레이</h2></div>
+
+  <h3>방문자가 겪는 흐름</h3>
+  <ol>
+    <li>방 링크 <code>/r/:roomId</code>를 연다. 계정이 없어도 볼 수 있다(작품 링크와 같다).</li>
+    <li>방이 그려지고, 테마 입장 효과음이 한 번 난다. 첫 방문이면 “전시된 작품을 눌러 봐” 말풍선이 뜬다.</li>
+    <li>전시물을 누르면 <strong>플레이 시트</strong>가 아래에서 올라온다: [▶ 공연 보기] [직접 눌러 보기] [작가의 다른 방 ›].
+      리플레이·직접 눌러 보기·비밀 반응은 지금 <code>ViewScreen</code>의 것을 그대로 쓴다.</li>
+    <li>작품을 끝까지 들으면 방 주인에게 감상 보상, 방문자에게 놀러 가기 보상(계정이 있을 때만).</li>
+    <li>방을 나가기 전에 <strong>스티커</strong> 하나를 붙일 수 있다: 최고야 · 웃겨 · 신기해 · 무서워 · 예뻐 · 또 올게 · 나도 만들래 · 박수. 글은 쓸 수 없다.</li>
+    <li>[나도 방 만들기]는 만들기가 아니라 내 방으로 간다. 방이 없으면 스타터 방이 바로 생긴다.</li>
+  </ol>
+
+  <h3>방의 공개 범위</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>값</th><th>뜻</th><th>조건</th></tr></thead>
+      <tbody>
+        <tr><th><code>private</code></th><td>나만 본다</td><td>기본값. 방을 처음 만들 때</td></tr>
+        <tr><th><code>link</code></th><td>링크를 아는 사람만</td><td>[보내기]를 처음 누를 때 전환. 안에 걸린 작품은 모두 공유된 작품이어야 한다</td></tr>
+        <tr><th><code>public</code></th><td>“놀러 가기”의 방 목록에 뜬다</td><td>보호자 확인 한 번 더(공유 관문과 같은 문구 형식). 아래 “공개 방 목록” 참고. <span class="chip p2">P2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="risk">
+    <span class="label">방의 공개 범위는 작품의 공개 범위를 넓히지 못한다</span>
+    <p>지금 작품은 <code>local</code> · <code>link</code> · <code>group</code> 셋이고, <code>link</code> 중에서도 <code>discoverable</code>로 피드 노출이 갈린다.
+      방이 <code>public</code>인데 그 안에 <code>discoverable: false</code>인 작품이 걸려 있으면, 방 목록을 통해 작품이 사실상 발견 가능해진다.
+      그래서 <code>saveRoom</code>은 다음을 거절한다.</p>
+    <ul>
+      <li><code>link</code>·<code>public</code> 방에 <code>local</code> 작품 — 작품을 먼저 공유하라고 안내하고 공유 관문으로 보낸다.</li>
+      <li>어떤 방이든 <code>group</code> 작품 — 그룹 전용 약속(그룹 멤버만 열람)을 방이 깰 수 없다.</li>
+      <li><code>public</code> 방에 <code>discoverable: false</code> 작품.</li>
+      <li>기한 있는 공유(<code>expiresAt</code>) 작품도 걸 수 있다(2026-12-20 결정). 서버가 전시마다 기한을 채우고, 기한이 지나면 화면은 그 칸을 빈 칸으로 그린다(방문자에게는 안 보임). 다음 저장 때 서버가 조용히 내린다 — 거절하지 않는다.</li>
+    </ul>
+  </div>
+
+  <h3>방 통계</h3>
+  <p><code>roomStats/{roomId}</code>에 방문 수·플레이 수·스티커 수를 둔다. 주인에게는 “이번 주 친구 7명이 놀러 왔어요” 한 줄로만 보여 준다.
+    방문자 목록(누가 왔는지)은 보여 주지 않는다 — 그룹의 <code>listens</code>를 읽기까지 막은 것과 같은 이유다.
+    플레이 집계는 기존 <code>recordPlay</code>에 <code>roomId</code> 인자를 추가해 처리하고, 전역 재생 수 집계와 섞이지 않게 창(throttle 키)을 분리한다.</p>
+
+  <h3>공개 방 목록 <span class="chip p2">P2 · 확정</span></h3>
+  <p>공개 방 목록을 연다. 링크·QR로만 퍼지는 방은 첫 관객이 부족하고, “남의 방 구경”이 미니룸 재미의 절반이기 때문이다.
+    대신 모르는 사람이 아이의 방을 찾아오는 경로가 생기므로 아래 조건을 함께 출시한다. 하나라도 빠지면 목록을 열지 않는다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>조건</th><th>구체적으로</th></tr></thead>
+      <tbody>
+        <tr><th>보호자 확인</th><td>방을 <code>public</code>으로 바꿀 때마다 한 번. 문구는 공유 관문(<code>ShareGateScreen</code>)과 같은 형식 — “누가 볼 수 있는지”를 쉬운 말로</td></tr>
+        <tr><th>내보내는 것</th><td>방 이름(프리셋) · 주인 별명 · 테마 · 썸네일 · 전시 작품 수 · 갱신 시각. uid·자산 경로·방문자 정보는 없음(<code>listPublicFeed</code>와 같은 최소 필드 원칙)</td></tr>
+        <tr><th>정렬</th><td><strong>최근 갱신순</strong>과 <strong>오늘의 무작위</strong> 두 가지만. 인기순·방문 수 순위 없음 — 화려한 방만 계속 위에 뜨면 나머지 아이들이 소외된다</td></tr>
+        <tr><th>검색</th><td>테마로 거르기만. 별명 검색 없음 — 특정 아이를 찾아가는 도구가 되지 않게 한다</td></tr>
+        <tr><th>신고 · 숨김</th><td>방 화면의 [신고]는 이유 4개 중 고르기. 신고 3건이면 서버가 자동으로 목록에서 내리고 운영자 확인 대기(방 자체와 링크 공유는 유지). 내 목록에서 특정 방 숨기기</td></tr>
+        <tr><th>즉시 비공개</th><td>주인이 언제든 한 번에 <code>link</code>·<code>private</code>로 되돌린다. 목록에서 바로 빠진다</td></tr>
+        <tr><th>전시 조건</th><td>위 붉은 상자의 규칙 — <code>public</code> 방에는 <code>discoverable: true</code> 작품만</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>목록은 Admin SDK callable(<code>listPublicRooms</code>)이 중계하고 <code>rooms</code> 컬렉션의 <code>list</code>는 클라이언트에 열지 않는다.
+    신고는 <code>roomReports/{roomId}/by/{uid}</code>에 (방, 신고자)당 1건으로 쌓는다.</p>
+</section>
+
+<!-- 12 ──────────────────────────────────────────────── -->
+<section id="s12">
+  <div class="sec-head"><span class="n">12</span><h2>작품 수집과 공식 작품</h2></div>
+  <p>“상점에서 구매한 작품”은 두 가지다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>공식 작품</th><th>친구 작품 수집</th></tr></thead>
+      <tbody>
+        <tr><th>만든 이</th><td>운영자(관리자 계정, <code>official: true</code>)</td><td>다른 아이</td></tr>
+        <tr><th>어디서 사나</th><td>상점의 [작품] 탭</td><td>플레이 시트의 [내 방에 걸기]</td></tr>
+        <tr><th class="r">값</th><td>60–120</td><td>30 (작가에게 +10 새로 발행)</td></tr>
+        <tr><th>대상</th><td>모든 공식 작품</td><td><code>link</code> · <code>discoverable: true</code> · 만료 없음 · 작가가 수집 허용(기본 켬)</td></tr>
+        <tr><th>원본이 사라지면</th><td>운영자가 내리지 않는다</td><td>방에서도 사라지고 30잼 자동 환불</td></tr>
+        <tr><th>단계</th><td><span class="chip p3">P3</span></td><td><span class="chip p2">P2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>수집은 사본이 아니라 참조다</h3>
+  <p>수집은 작품 데이터나 자산을 복사하지 않는다. <code>users/{uid}/collection/{workId}</code>에 “이 작품을 걸 권리가 있다”만 기록하고,
+    방은 원래 작품 id를 가리킨다. 그래서:</p>
+  <ul>
+    <li>작가가 공유를 멈추면(<code>unshareWork</code>) 방에서도 사라진다. 공유 중단이 실제 삭제라는 약속이 유지된다.</li>
+    <li>작가는 수집한 사람이 누구인지 보지 못하고, “내 작품이 방 3곳에 걸려 있어요”만 본다.</li>
+    <li>작가 보상 10은 수집자의 30에서 떼어 가는 것이 아니라 <strong>서버가 새로 찍는다</strong>. 수집자의 30은 소멸한다.
+      그래서 두 아이 사이에 잼이 직접 이동하는 경로가 생기지 않는다(§07 규칙 3).</li>
+    <li>원본이 사라지면 <code>unshareWork</code>가 수집 기록을 찾아 환불 원장을 쓴다. 작가 보상은 회수하지 않는다(일일 상한 50으로 묶여 있다).</li>
+  </ul>
+  <p>작가는 프로필의 [내 작품을 친구 방에 걸 수 있게 하기]로 수집을 끌 수 있다. 끄면 새 수집만 막고, 이미 걸린 것은 그대로 둔다.</p>
+</section>
+
+<!-- 13 ──────────────────────────────────────────────── -->
+<section id="s13">
+  <div class="sec-head"><span class="n">13</span><h2>화면과 내비게이션</h2></div>
+  <p>하단 내비는 플로팅 세 칸을 유지한다(design-overhaul §07 “앱인토스 심사 조건”). 이름과 목적지만 바뀐다.</p>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>탭</th><th>지금</th><th>개편 후</th><th>라우트</th></tr></thead>
+      <tbody>
+        <tr><th>1</th><td>홈 <code>/</code></td><td>내 방 — 방 넘기기 ‹ ›, 위에 미션 한 줄과 잼 잔액</td><td><code>/</code> (내 첫 방) · <code>/room/:roomId</code></td></tr>
+        <tr><th>2</th><td>스테이지 <code>/feed</code></td><td>놀러 가기 — [친구 방] [작품] [우리 반] 세그먼트</td><td><code>/feed</code> (쿼리 탭 구조 유지)</td></tr>
+        <tr><th>3</th><td>만들기</td><td>만들기 — 끝 화면에 [내 방에 걸기] 추가</td><td><code>/create</code> 이후 그대로</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>새로 생기는 화면</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>화면</th><th>라우트 / 형태</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><th>꾸미기</th><td>내 방 위 모드 (라우트 아님)</td><td>아래에 인벤토리 서랍, 끌어다 놓기, 회전, 되돌리기, [다 했어]</td></tr>
+        <tr><th>작품 서랍</th><td>시트</td><td>지금 홈의 작품 목록. 각 작품에 [걸기] · [이어 만들기] · [공유]</td></tr>
+        <tr><th>상점</th><td><code>/shop</code></td><td>[가구] [전시] [벽·바닥] [방] [작품] 탭. 미리보기는 내 방에 반투명으로 얹어 보기</td></tr>
+        <tr><th>방 사기</th><td>상점 [방] 탭</td><td>테마 카드 + 고유 전시 가구 미리보기. 살 때 방 이름 꾸밈말 고르기</td></tr>
+        <tr><th>방 구경</th><td><code>/r/:roomId</code></td><td>방문자 화면. 하단 내비 표시. 플레이 시트 · 스티커</td></tr>
+        <tr><th>잼 수첩</th><td>잔액 칩을 누르면 시트</td><td>최근 원장 20줄을 아이 말로: “고양이 합창이 공유됐어 +20”. 업적 진행</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><code>/r/:roomId</code>는 <code>/w/:id</code>처럼 <strong>지연 로딩하지 않는 쪽</strong>에 둔다 — 링크로 들어온 방문자가 대부분의 첫 방문이 될 것이기 때문이다(App.tsx 주석과 같은 판단).
+    반대로 꾸미기 편집기와 상점은 지연 로딩한다.</p>
+  <p>미니룸 안의 색(벽지·가구)은 디자인 토큰이 아니라 <strong>방 데이터</strong>다. design-overhaul §08이 키캡 재질을 “화면 색이 아니라 물건의 재질”로 분리한 것과 같다.
+    방 바깥 크롬(상단 바·도구 칩·시트)만 개인 모드 토큰을 쓴다.</p>
+</section>
+
+<!-- 13a ─────────────────────────────────────────────── -->
+<section id="s13a">
+  <div class="sec-head"><span class="n">13a</span><h2>그룹에서 “우리 반”으로</h2></div>
+  <p><strong>확정:</strong> 회사용 그룹 기능은 “우리 반”이 된다. 선생님이 반을 열고, 아이들은 반 코드로 들어와 이번 주제에 맞춰 만든 작품을 낸다.
+    그룹 스테이지의 서버 구조(멤버십, 입장 코드, 회차, 그룹 전용 공개 범위, 청취 집계)는 이 용도에 그대로 맞으므로
+    <strong>코드·데이터 모델은 바꾸지 않고 문구·진입점·안내만 바꾼다</strong>. 정원 100명(<code>GROUP_MEMBER_MAX</code>)은 한 반에 충분하다.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>지금</th><th>우리 반</th><th>바뀌는 곳</th></tr></thead>
+      <tbody>
+        <tr><th>그룹 · 그룹 스테이지</th><td>우리 반 · 우리 반 무대</td><td><code>ko.ts</code>·<code>en.ts</code>의 그룹 문구(한국어 약 67줄)</td></tr>
+        <tr><th>그룹 만들기 · 주최자</th><td>반 만들기 · 선생님</td><td><code>JoinGroupScreen</code>. “선생님(어른)이 만들어요” 안내와 확인 체크</td></tr>
+        <tr><th>입장 코드</th><td>반 코드 · 반 QR</td><td>문구만. 코드가 채워지는 링크·QR은 그대로</td></tr>
+        <tr><th>회차</th><td>이번 주제</td><td>회차 마감·다음 회차 = “주제 마치기 · 새 주제 열기”</td></tr>
+        <tr><th>참가자 · 청취 수</th><td>친구들 · 들어 준 친구</td><td>순위·우승 표현 없음. 결과 화면은 “모두의 작품” 모아 보기</td></tr>
+        <tr><th>그룹 활용 안내</th><td>선생님용 안내</td><td><code>GroupGuideModal</code> 내용을 수업 흐름(주제 → 만들기 → 내기 → 함께 듣기)으로 다시 쓴다</td></tr>
+        <tr><th>그룹 모드 팔레트</th><td>그대로</td><td>design-overhaul §04의 차분한 색은 선생님 화면에 맞다. 아이가 보는 반 무대는 개인 모드 색으로 바꿀지 P1에서 판단</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>미니룸·잼과의 경계</h3>
+  <ul>
+    <li><strong>반에 낸 작품(<code>group</code>)은 방에 걸 수 없다.</strong> 반 작품은 반 친구들만 본다는 약속을 방이 깨면 안 된다. 방에 걸고 싶으면 따로 링크 공유를 한다 — 관문이 그 차이를 설명한다.</li>
+    <li><strong>반에 작품을 내면 공유 보상(A)은 받는다.</strong> 만들어서 낸 것은 같은 창작이다. 품질 기준·일일 3작품 한도도 같다.</li>
+    <li><strong>반 안에서 듣기는 잼을 주지 않는다.</strong> 수업 활동에 화폐가 섞이면 “잼 받으려고 듣기”가 되고, 선생님이 보는 “들어 준 친구” 수의 의미가 흐려진다(§08 “주지 않는 것”).</li>
+    <li><strong>선생님에게 잼은 의미가 없다.</strong> 반 만들기는 지갑과 무관하게 동작한다.</li>
+  </ul>
+  <div class="risk">
+    <span class="label">기존 회사 그룹</span>
+    <p>이미 만들어진 회사 그룹도 같은 화면을 쓰므로 문구 변경 후 “우리 반”으로 보인다. 별도 분기를 두지 않는다(대상 전환 결정에 따른 것).
+      기존 그룹 주최자에게 따로 알리는 경로는 앱에 없다.</p>
+  </div>
+</section>
+
+<!-- 14 ──────────────────────────────────────────────── -->
+<section id="s14">
+  <div class="sec-head"><span class="n">14</span><h2>데이터 모델</h2></div>
+
+  <h3>새 순수 모듈 <code>src/room-model/</code></h3>
+  <p><code>work-model/</code>처럼 React·DOM·Firebase를 import하지 않는다. 카탈로그, 방 스키마, 배치 판정(겹침·면·테마 제한), 보상 표가 여기 있다.</p>
+<pre><code>export const ROOM_SCHEMA_VERSION = 1 as const;
+export const FLOOR_SIZE = 6;  export const WALL_COLS = 6;  export const WALL_ROWS = 3;
+export const PLACEMENTS_MAX = 40;  export const DISPLAYED_WORKS_MAX = 12;  export const ROOMS_MAX = 6;
+
+export type Placement = {
+  pid: string;                          <span class="c">// nanoid 6, 방 안에서만 유일</span>
+  itemId: string;                       <span class="c">// 'shelf-3@1'</span>
+  surface: 'floor' | 'wallL' | 'wallR';
+  x: number; y: number; rot: 0 | 1;
+};
+
+export type DisplayRef = {
+  pid: string; slot: number;            <span class="c">// 어느 전시 가구의 몇 번째 칸</span>
+  workId: string;
+  source: 'own' | 'collected' | 'official';
+  <span class="c">// 방문자가 작품 12개를 모두 받지 않고도 방을 그리게 하는 요약. saveRoom이 서버에서 채운다.</span>
+  preview: { title: string; nick: string; colors: [string, string, string, string]; artThumbs: (string | null)[] };
+};
+
+export type Room = {
+  id: string;                           <span class="c">// nanoid 10</span>
+  schemaVersion: typeof ROOM_SCHEMA_VERSION;
+  ownerUid: string; ownerNick: string;
+  themeId: ThemeId;                     <span class="c">// 'cozy@1' — 산 뒤 바뀌지 않는다</span>
+  nameSuffix: number;                   <span class="c">// 꾸밈말 프리셋 번호. 자유 입력 없음</span>
+  wallItem: string; floorItem: string; ambientItem: string | null;
+  placements: Placement[];
+  displays: DisplayRef[];
+  visibility: 'private' | 'link' | 'public';
+  order: number;                        <span class="c">// 방 넘기기 순서</span>
+  updatedAt: number;
+};</code></pre>
+
+  <h3>Firestore 경로</h3>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>경로</th><th>내용</th><th>클라이언트 읽기</th><th>클라이언트 쓰기</th></tr></thead>
+      <tbody>
+        <tr><th><code>wallets/{uid}</code></th><td>balance · roomSlots · day(KST) · earnedToday{갈래별} · lifetime</td><td>본인 get</td><td>없음</td></tr>
+        <tr><th><code>wallets/{uid}/ledger/{key}</code></th><td>delta · reason · ref · at · balanceAfter. <strong>문서 id = 멱등 키</strong></td><td>본인 list(최근 20)</td><td>없음</td></tr>
+        <tr><th><code>users/{uid}/inventory/{itemId}</code></th><td>owned(개수). <strong>P1부터</strong> — 상점에서 산 것만 쌓인다. 스타터 묶음은 문서 없이 기본 보유</td><td>본인 get/list</td><td>없음</td></tr>
+        <tr><th><code>users/{uid}/collection/{workId}</code></th><td>at · price</td><td>본인 get/list</td><td>없음</td></tr>
+        <tr><th><code>rooms/{roomId}</code></th><td><code>Room</code></td><td>주인, 또는 visibility ≠ private면 get</td><td>없음 (<code>saveRoom</code>만)</td></tr>
+        <tr><th><code>rooms/{roomId}/stickers/{uid_day}</code></th><td>sticker · at</td><td>없음 (집계만 노출)</td><td>없음</td></tr>
+        <tr><th><code>roomStats/{roomId}</code></th><td>visits · plays · stickers{종류별}</td><td>get</td><td>없음</td></tr>
+        <tr><th><code>workListeners/{workId}/by/{uid}</code></th><td>at — “이 사람이 이 작품을 끝까지 들었다” 평생 1회 기록</td><td>없음</td><td>없음</td></tr>
+        <tr><th><code>works/{workId}</code> (기존)</th><td>+ <code>collectible: bool</code> · <code>official: bool</code> · <code>missionDay: string|null</code> · <code>roomCount</code>(서버만)</td><td>기존 규칙</td><td>기존 규칙 + 서버 필드 고정</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>규칙의 모양은 지금 <code>groups</code>와 같다 — 거의 모든 것을 닫고 callable이 Admin SDK로 다룬다. 방 문서에 <code>allow write</code>를 열지 않는 이유는
+    “놓은 아이템을 실제로 가지고 있는가”를 규칙 안에서 확인하려면 아이템마다 <code>get()</code>이 필요하고, 그 비용이 저장 때마다 아이템 수만큼 청구되기 때문이다
+    (firestore.rules의 그룹 주석과 같은 판단).</p>
+  <p><code>works</code> 규칙에는 <code>replayCount</code>·<code>groupIds</code>와 같은 방식으로 <code>official</code>·<code>roomCount</code>를 “그대로여야 한다”로 추가한다.
+    <code>collectible</code>과 <code>missionDay</code>는 작가가 쓸 수 있되, <code>missionDay</code>는 보상 판정 때 서버가 공유 날짜와 대조한다.</p>
+
+  <h3>계정 없이 꾸미기 <span class="chip p0">P0 · 확정</span></h3>
+  <p>db.ts의 원칙(“만들기 모드에서는 네트워크 전송이 한 번도 없다”)을 방에도 적용한다. 첫 방은 <strong>계정 없이 IndexedDB에서 시작</strong>하고,
+    스타터 아이템만 쓰는 방은 서버 확인이 필요 없다. 공유 관문을 처음 통과해 익명 계정이 생기는 순간 로컬 방을 서버에 올리고 지갑을 만든다.
+    즉 <strong>잼은 보호자 확인을 거친 뒤에만 생긴다</strong>. 지갑·원장이라는 새 기록을 기존 동의 지점 뒤에 두는 가장 간단한 방법이다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>계정 없음 (로컬 방)</th><th>계정 생긴 뒤</th></tr></thead>
+      <tbody>
+        <tr><th>저장</th><td>IndexedDB <code>rooms</code> 스토어(<code>DB_VERSION</code> 3). 방 1개</td><td><code>rooms/{roomId}</code>. 로컬 방은 이관 후 캐시로만 남음</td></tr>
+        <tr><th>아이템</th><td>스타터 묶음만. 배치·회전·되돌리기 전부 가능</td><td>인벤토리 전체</td></tr>
+        <tr><th>작품 걸기</th><td>공유 안 한 내 작품도 걸 수 있다(방이 어차피 나만 보는 방)</td><td><code>private</code> 방은 로컬 작품 허용 · <code>link</code>/<code>public</code>은 §11 조건</td></tr>
+        <tr><th>상점</th><td>둘러보기만. 가격 옆에 “작품을 공유하면 잼이 생겨요”</td><td>구매 가능</td></tr>
+        <tr><th>보내기</th><td>누르면 공유 관문으로 — 방을 보여 주려면 계정이 필요하다고 설명</td><td>방 링크</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>이관 규칙.</strong> 첫 공유 직후 클라이언트가 <code>saveRoom</code>으로 로컬 방을 첫 방으로 올린다(<code>adoptLocalRoom</code>). 이때 <code>private</code> 방의 로컬 작품 칸은
+    서버가 검증하지 않고 <code>preview: null</code>로 저장하며, 화면은 IndexedDB에서 그린다. 방을 <code>link</code>로 바꾸는 순간 그 칸들은 §11 조건으로 다시 검사된다.
+    복구 코드로 들어와 서버에 이미 방이 있으면 <strong>서버 방이 이긴다</strong> — 로컬 방은 “이 기기에서 꾸민 방은 사라져요, 걸어 둔 작품은 서랍에 그대로 있어요”를 확인받고 지운다.</p>
+  <p>계정 없는 방은 기기를 잃으면 사라진다. 지금 로컬 작품과 같은 조건이고, 같은 안내(<code>StorageStatus</code>)를 쓴다.</p>
+</section>
+
+<!-- 15 ──────────────────────────────────────────────── -->
+<section id="s15">
+  <div class="sec-head"><span class="n">15</span><h2>서버 함수와 불변식</h2></div>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>callable</th><th>하는 일</th><th>멱등 키</th><th>단계</th></tr></thead>
+      <tbody>
+        <tr><th><s><code>ensureWallet</code></s></th><td><strong>P0에서 없앴다.</strong> 지갑은 <code>claimShareReward</code>가 첫 지급 때 만들고, 스타터 묶음은 문서 없이 “모든 계정의 기본 보유”로 친다(<code>functions/catalog.js</code>). 그래서 방 저장에 지갑이 필요 없다</td><td>—</td><td>—</td></tr>
+        <tr><th><code>claimShareReward</code></th><td>작품 문서를 서버에서 읽어 공유 상태·품질 기준·미션·비밀을 판정하고 지급</td><td><code>share:{workId}</code></td><td><span class="chip p0">P0</span></td></tr>
+        <tr><th><code>saveRoom</code></th><td>배치·전시 검증, preview 채움, 저장</td><td>— (마지막 쓰기 승리, <code>updatedAt</code> 비교)</td><td><span class="chip p0">P0</span></td></tr>
+        <tr><th><code>recordPlay</code> (확장)</th><td>+ <code>roomId</code>. 완주 시 <code>workListeners</code> 생성 성공하면 작가 보상, 방문 보상</td><td><code>listen:{workId}:{uid}</code> · <code>visit:{roomId}:{day}</code></td><td><span class="chip p0">P0</span></td></tr>
+        <tr><th><code>purchase</code></th><td>카탈로그 가격으로 차감, 인벤토리 또는 방 칸 지급</td><td><code>buy:{opId}</code> (클라이언트가 만든 nanoid)</td><td><span class="chip p1">P1</span></td></tr>
+        <tr><th><code>cancelPurchase</code></th><td>10분 안, 배치 안 된 아이템만 환불</td><td><code>cancel:{opId}</code></td><td><span class="chip p1">P1</span></td></tr>
+        <tr><th><code>buyRoom</code></th><td>방 칸 + 테마 값 차감, 빈 방 생성</td><td><code>room:{opId}</code></td><td><span class="chip p1">P1</span></td></tr>
+        <tr><th><code>claimAchievement</code></th><td>조건을 원장·작품에서 다시 계산해 지급</td><td><code>ach:{id}</code></td><td><span class="chip p1">P1</span></td></tr>
+        <tr><th><code>collectWork</code></th><td>수집 조건 확인, 30 소멸, 작가 +10 발행</td><td><code>collect:{workId}</code> / <code>collected:{workId}:{uid}</code></td><td><span class="chip p2">P2</span></td></tr>
+        <tr><th><code>placeSticker</code></th><td>스티커 기록, 주인 +1</td><td><code>sticker:{roomId}:{uid}:{day}</code></td><td><span class="chip p2">P2</span></td></tr>
+        <tr><th><code>listPublicRooms</code></th><td>공개 방 목록 최소 필드 중계(<code>listPublicFeed</code>와 같은 방식)</td><td>—</td><td><span class="chip p2">P2</span></td></tr>
+        <tr><th><code>unshareWork</code> (확장)</th><td>+ 수집자 환불, 방 <code>displays</code>에서 제거</td><td><code>refund:{workId}:{uid}</code></td><td><span class="chip p2">P2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>반드시 지켜야 할 불변식</h3>
+  <ol>
+    <li><strong>잔액 = 원장 합.</strong> 지갑 갱신과 원장 쓰기는 한 트랜잭션. 원장 문서가 이미 있으면 아무것도 하지 않고 기존 결과를 돌려준다(재시도 안전).</li>
+    <li><strong>잔액은 음수가 되지 않는다.</strong> 트랜잭션 안에서 읽고 판단한다.</li>
+    <li><strong>배치된 아이템 수 ≤ 보유 수.</strong> <code>saveRoom</code>은 <em>모든 방</em>의 배치를 합산해 비교한다 — 진열장 하나를 두 방에 동시에 놓을 수 없다.</li>
+    <li><strong>테마 전용 아이템은 그 테마 방에만.</strong></li>
+    <li><strong>전시 칸의 작품은 §11의 공개 범위 조건을 만족한다.</strong> <code>own</code>은 작가 = 주인, <code>collected</code>는 수집 기록 존재, <code>official</code>은 <code>official == true</code>.</li>
+    <li><strong>가격은 서버 카탈로그에서만 읽는다.</strong> 클라이언트가 보내는 것은 아이템 id와 opId뿐이다.</li>
+    <li><strong>일일 상한은 한국 시간 자정 기준.</strong> <code>wallets.day</code>가 오늘이 아니면 <code>earnedToday</code>를 0으로 놓고 시작한다.</li>
+  </ol>
+  <p>배치의 겹침·면 경계 판정은 서버가 하지 않는다. 겹쳐 놓여도 경제적 피해가 없고, <code>functions/</code>가 TypeScript 순수 모듈을 공유하지 않는 지금 구조에서 같은 판정을
+    두 언어로 유지하는 비용이 더 크다. 서버는 <strong>돈과 소유와 공개 범위</strong>만 지킨다.</p>
+</section>
+
+<!-- 16 ──────────────────────────────────────────────── -->
+<section id="s16">
+  <div class="sec-head"><span class="n">16</span><h2>부정 획득 막기</h2></div>
+  <p>익명 계정은 공짜로 무한히 만들 수 있다. 그래서 “남이 해 주는 행동”에 붙은 보상은 모두 부계정 농사의 대상이다.
+    이 경제는 현금과 연결되지 않아 피해의 상한이 있지만, 순위·자랑이 걸리면 아이들도 시도한다.</p>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>시도</th><th>막는 장치</th></tr></thead>
+      <tbody>
+        <tr><th>같은 작품을 계속 공유</th><td><strong>내용 지문</strong>: 키 4개의 (색·자산 hash·소리 프리셋·재질) + 리플레이 이벤트 수를 묶어 해시. 같은 uid의 이전 보상 작품과 같으면 보상 없음</td></tr>
+        <tr><th>아무것도 안 바꾸고 공유</th><td><strong>품질 기준</strong>: 리플레이 5초 이상, 누른 이벤트 8개 이상, 기본값(<code>defaults.ts</code>)에서 2개 키 이상 바뀜. 기준 미달이면 공유는 되고 보상만 없다 — “다음엔 키캡을 더 꾸며 볼까?”</td></tr>
+        <tr><th>부계정으로 내 작품 듣기</th><td><strong>감상자 자격</strong>: 계정 생성 24시간 경과 + 본인도 공유 작품 1개 이상. 작가별 일일 상한 30. (작품, 감상자) 평생 1회</td></tr>
+        <tr><th>부계정으로 내 작품 수집</th><td>수집자에게 30잼이 필요하다 = 부계정도 직접 창작해야 한다. 작가 보상 일일 상한 50</td></tr>
+        <tr><th>여러 기기에서 같은 행동 동시에</th><td>원장 문서 id가 멱등 키라 두 번째 쓰기는 트랜잭션 충돌 후 기존 결과 반환</td></tr>
+        <tr><th>재생 완료를 위조</th><td><code>completed</code>는 클라이언트 값이다(retention-strategy §5.2). 보상 크기를 2로 작게 두고 쌍당 1회로 묶는 것이 대응의 전부다. 증명은 하지 않는다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="found">
+    <span class="label">지금 코드에서 바꿔야 하는 것</span>
+    <p><code>recordPlay</code>의 중복 방지는 <code>throttleHit</code> — 함수 인스턴스 메모리의 <code>Map</code>, 60초 창이다(<code>functions/index.js</code> 625–638행).
+      인스턴스가 여러 개거나 재시작되면 새어 나간다. 재생 수 집계에는 충분하지만 <strong>잼 지급의 근거로는 쓸 수 없다</strong>.
+      보상 판정은 반드시 <code>workListeners/{workId}/by/{uid}</code> 문서의 <code>create</code> 성공 여부(이미 있으면 실패)로 한다.</p>
+  </div>
+</section>
+
+<!-- 17 ──────────────────────────────────────────────── -->
+<section id="s17">
+  <div class="sec-head"><span class="n">17</span><h2>단계</h2></div>
+  <div class="phases wide">
+    <div class="phase">
+      <span class="when">P0 · 약 3주</span>
+      <span class="name">방이 생긴다</span>
+      <span class="what">room-model · 아늑한 방 렌더러(읽기 전용 배치 + 작품 걸기) · 스타터 묶음 · 지갑/원장 · 공유 보상 · 감상 보상 · <code>/r/:roomId</code> 방문 + 플레이 시트 · 홈 = 내 방 · 작품 서랍</span>
+    </div>
+    <div class="phase">
+      <span class="when">P1 · 약 4주</span>
+      <span class="name">꾸미고 산다</span>
+      <span class="what">꾸미기 편집기(끌기·회전·되돌리기) · 상점 · 구매/취소 · 새 방 구매 · 오락실·미술관 · 업적 · 잼 수첩 · 상점 아이템 약 40종</span>
+    </div>
+    <div class="phase">
+      <span class="when">P2 · 약 4주</span>
+      <span class="name">서로 오간다</span>
+      <span class="what">작품 수집 · 스티커 · 공개 방 목록(보호자 확인) · 주크박스 · 콘서트홀·우주 정거장 · 분위기 아이템 · 놀러 가기 탭 개편</span>
+    </div>
+    <div class="phase">
+      <span class="when">P3 · 계속</span>
+      <span class="name">계절이 돈다</span>
+      <span class="what">공식 작품 상점 · 계절 아이템 분기 운영 · 바닷속·숲속 오두막 · 방 주인 캐릭터(아바타)</span>
+    </div>
+  </div>
+  <p>일정은 한 명이 지금 코드베이스 속도로 일한다는 가정의 대략치이고, <strong>Codex 픽셀 아트 배치 0의 화풍 판정이 P1의 임계 경로</strong>다(§17a).
+    P0은 배치 0(원본 약 12개)만 있으면 되고, 그 전에는 단색 상자 임시 그림으로도 진행된다.</p>
+
+  <h3>단계별 완료 기준</h3>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>단계</th><th>끝났다고 말할 수 있는 조건</th></tr></thead>
+      <tbody>
+        <tr><th>P0</th><td>
+          · 계정 없는 첫 실행에서 스타터 방이 보이고 로컬 작품을 걸 수 있다<br>
+          · 공유 관문 통과 직후 지갑이 생기고 +20 (+첫 무대 100)이 보인다<br>
+          · 같은 작품 재공유·같은 내용 새 작품 공유에 보상이 없다 (테스트)<br>
+          · 방 링크를 다른 기기 비로그인 브라우저에서 열어 작품을 플레이할 수 있다<br>
+          · 규칙 테스트: 클라이언트가 <code>wallets</code>·<code>rooms</code>·<code>inventory</code>를 쓸 수 없다<br>
+          · <code>npm test</code> · <code>npm run typecheck</code> · <code>functions/smoke-load.mjs</code> 통과, 스모크 대상에 새 함수 추가</td></tr>
+        <tr><th>P1</th><td>
+          · 같은 <code>opId</code>로 <code>purchase</code>를 두 번 불러도 한 번만 차감 (테스트)<br>
+          · 진열장 1개를 두 방에 놓으면 <code>saveRoom</code>이 거절 (테스트)<br>
+          · 클라이언트·서버 카탈로그 일치 테스트<br>
+          · 360px 폭 실기기에서 아이템 40개 방 편집이 끊김 없이 동작<br>
+          · 토스 빌드(<code>npm run build:ait</code>) 크기 증가 확인 — 아틀라스는 번들 밖에서 받는다</td></tr>
+        <tr><th>P2</th><td>
+          · 수집된 작품의 공유 중단 → 수집자 방에서 사라지고 환불 원장 생성 (테스트)<br>
+          · <code>public</code> 방에 <code>discoverable: false</code> 작품을 걸 수 없다 (테스트)<br>
+          · 공개 방 목록이 주인 uid·자산 경로를 내보내지 않는다</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>파일 지도</h3>
+<pre><code>src/room-model/        types.ts · catalog.ts · themes.ts · economy.ts · layout.ts(겹침·면 판정) · *.test.ts
+src/storage/           wallet.ts · rooms.ts (callable 래퍼 + 로컬 방 IndexedDB 스토어, DB_VERSION 3)
+src/ui/screens/        RoomScreen.tsx(홈 대체) · VisitRoomScreen.tsx · ShopScreen.tsx
+src/ui/components/     RoomView.tsx · RoomEditor.tsx · DisplayPiece.tsx(미니 키캡) · PlaySheet.tsx · CoinChip.tsx · LedgerSheet.tsx
+functions/             catalog.js · economy.js · index.js에 §15 함수
+firestore.rules        §14 경로
+public/room/           sprite atlas (png + json) — 번들 밖, Hosting 캐시. 빌드 산출물
+art/room/              Codex가 쓰는 픽셀맵 원본(*.px.json) · palette.json · README(아트 바이블)
+scripts/               build-room-atlas.mjs (픽셀맵 → PNG 아틀라스, Node 내장 zlib만 사용)</code></pre>
+</section>
+
+<!-- 17a ─────────────────────────────────────────────── -->
+<section id="s17a">
+  <div class="sec-head"><span class="n">17a</span><h2>픽셀 아트 — Codex 파이프라인</h2></div>
+  <p><strong>확정:</strong> 픽셀 아트는 Codex가 맡는다. Codex는 그림 도구가 아니라 코드를 쓰는 에이전트이므로, 그림을
+    <strong>텍스트 픽셀맵</strong>으로 쓰게 하고 PNG는 빌드 스크립트가 굽는다. 이렇게 하면 그림도 코드처럼 diff로 검토하고,
+    테스트로 규칙을 강제하고, 고칠 때 한 픽셀 단위로 다시 요청할 수 있다.</p>
+
+  <h3>원본 형식</h3>
+<pre><code><span class="c">// art/room/shelf-3@1.px.json — 한 아이템. rot 1은 좌우 반전으로 자동 생성</span>
+{
+  "id": "shelf-3@1",
+  "kind": "floor-item",        <span class="c">// icon · wall-tile · floor-tile · floor-item · wall-item</span>
+  "size": [32, 48],            <span class="c">// 바닥 물건은 맨 아래 16줄이 발판(32×16 마름모)</span>
+  "slots": [[12, 17], [12, 29], [12, 41]],   <span class="c">// 미니 키캡 중심점. catalog의 slots 수와 같아야 한다</span>
+  "rows": [
+    "................................",
+    "......9999999999999999999.......",
+    "......9666666666666666669......."
+    <span class="c">// … 48줄. 한 글자 = 팔레트 한 칸, '.' = 투명</span>
+  ]
+}</code></pre>
+  <p>벽지와 벽 물건은 <strong>평평한 정면 그림</strong>으로 그리고, 벽 기울기는 렌더러가 준다(열 <code>x</code>를 <code>floor(x/2)</code>만큼 위·아래로 민다).
+    형식·기하·검사 규칙의 원문은 <code>art/room/README.md</code>, 검사·굽기는 <code>npm run build:room-art</code>(<code>scripts/build-room-atlas.mjs</code>)다.</p>
+
+  <h3>아트 바이블 — Codex에게 주는 규칙</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>규칙</th><th>값</th><th>강제 방법</th></tr></thead>
+      <tbody>
+        <tr><th>투영</th><td>2:1 아이소메트릭. 바닥 한 칸 = 32×16px 마름모</td><td>앵커·크기 테스트</td></tr>
+        <tr><th>팔레트</th><td>공용 32색(<code>palette.json</code>). 개인 모드 파스텔 + 나무·금속·식물 계열. 아이템당 최대 12색</td><td>팔레트 밖 글자 = 테스트 실패</td></tr>
+        <tr><th>빛</th><td>왼쪽 위에서. 면마다 밝음·중간·어둠 3단</td><td>리뷰</td></tr>
+        <tr><th>외곽선</th><td>1px, 검정이 아니라 그 색의 가장 어두운 단계</td><td>리뷰</td></tr>
+        <tr><th>형태</th><td>둥근 실루엣, 날카로운 모서리 최소화. 무섭거나 폭력적인 소재 없음</td><td>리뷰</td></tr>
+        <tr><th>글자</th><td>그림 안에 글자 없음 — 언어가 두 개다(<code>i18n</code>)</td><td>리뷰</td></tr>
+        <tr><th>크기 상한</th><td>1×1 바닥 32×48 · 2×2 바닥 64×80 · 벽 2칸 32×32 · 벽 타일 16×32 · 바닥 타일 32×16 · 잼 아이콘 16/24/32</td><td>catalog footprint와 대조 테스트</td></tr>
+        <tr><th>방향</th><td><code>rot: 1</code>은 기본적으로 좌우 반전으로 만든다. 비대칭 디테일이 깨질 때만 별도 원본</td><td>원본 없으면 반전 생성</td></tr>
+        <tr><th>독창성</th><td>참고 이미지(첫 대화의 미니룸 스크린샷)나 기존 게임·서비스의 그림을 재현하지 않는다. 브리프에는 이미지를 주지 않고 말로만 설명한다</td><td>브리프 규칙</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>좌우 반전을 기본으로 하면 빛 방향이 오른쪽 위로 바뀌지만, 이 크기의 픽셀 아트에서는 거의 눈에 띄지 않고 그릴 양이 절반이 된다.</p>
+
+  <h3>작업 단위와 검토</h3>
+  <ol>
+    <li><strong>배치 하나 = Codex 작업 하나.</strong> 브리프에 아트 바이블, 이번 배치의 아이템 목록(카탈로그 id·footprint·slots·한 줄 설명), 이미 승인된 아이템 3개를 함께 준다(화풍 기준점).</li>
+    <li>Codex는 <code>art/room/*.px.json</code>만 쓴다. 코드·문서·팔레트는 건드리지 않고, 커밋하지 않는다. 검사기(<code>npm run build:room-art</code>)를 통과할 때까지 스스로 고친다.</li>
+    <li><code>scripts/build-room-atlas.mjs</code>가 PNG 아틀라스 + 좌표 JSON + <strong>견본 시트 HTML</strong>(모든 아이템을 실제 방 바닥 위에 2배로 늘어놓은 페이지)을 만든다.</li>
+    <li>테스트: 팔레트 준수 · 크기 상한 · 카탈로그의 모든 <code>sprite</code>에 원본이 있음 · <code>slots</code> 수 일치(<code>trace.test.ts</code>의 “목록엔 있는데 그림이 없음”을 잡는 방식).</li>
+    <li>사람이 견본 시트 스크린샷을 보고 아이템별로 승인/수정 요청. 수정은 “선반 두 번째 칸의 그림자를 1px 줄여” 수준으로 다시 Codex에 보낸다.</li>
+  </ol>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>배치</th><th>내용</th><th class="r">원본 수(대략)</th><th>단계</th></tr></thead>
+      <tbody>
+        <tr class="win"><th>0 · 화풍 시험</th><td>잼 아이콘 3크기 · 아늑한 방 벽지/바닥 · 받침대 · 액자 · 책상 · 의자 · 창문 · 화분 · 진열장</td><td class="r">12</td><td><span class="chip p0">P0</span></td></tr>
+        <tr><th>1 · 상점 기본</th><td>가구 12 · 소품 14 · 벽 장식 10 · 벽지/바닥 8</td><td class="r">약 44</td><td><span class="chip p1">P1</span></td></tr>
+        <tr><th>2 · 테마</th><td>오락실·미술관 벽/바닥 + 고유 전시 가구 + 테마 소품 각 4</td><td class="r">약 14</td><td><span class="chip p1">P1</span></td></tr>
+        <tr><th>3 이후</th><td>테마 추가 · 계절 아이템 분기 8–10 · 업적 기념품</td><td class="r">분기당 약 12</td><td><span class="chip p2">P2</span>~</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="found">
+    <span class="label">배치 0 결과 — 2026-12-19, 통과</span>
+    <p>12개 모두 검사기를 통과했고 견본 시트로 화풍을 판정해 <strong>통과</strong>시켰다. 평면 그림(잼 아이콘·벽지·바닥·액자·창문·화분)은 1차에 통과했고,
+      입체 가구(진열장·받침대·책상·의자)는 1차에서 정면 그림을 발판 위에 얹어 떠 보였다. 아트 바이블에 「상자를 세우는 법」을 넣고 다시 그려 통과했다.</p>
+    <p>그 과정에서 Codex가 <strong>규칙 자체의 결함 둘</strong>을 찾았다. ① 바닥 물건 슬롯의 키캡 띠(20px)가 정면(16px)보다 길었다 → 바닥 물건 슬롯도 액자처럼 2×2, 키캡 3×3px로 바꿨다.
+      ② 발판 검사가 세운 상자의 앞면까지 막았다 → 발판 마름모의 앞쪽 변 아래만 막도록 고쳤다. 교훈: 새 규칙을 넣을 때는 그 규칙대로 정확히 그린 그림이 통과하는지 먼저 계산해 본다.</p>
+    <p>남은 관찰: 벽지(2색)는 은은하지만 심심할 수 있다 — 테마 배치 때 다시 본다. 진열장의 3px 키캡은 1배에서 작지만 실제 화면 배율(기기 픽셀 약 4배)에서는 색이 읽힌다.
+      <strong>배치 1(상점 기본 약 44개)을 시작할 수 있다.</strong></p>
+  </div>
+  <div class="found">
+    <span class="label">배치 1 결과 — 2026-12-19, 통과</span>
+    <p>44개(가구 12 · 소품 14 · 벽 장식 10 · 벽지/바닥 8)를 Codex 두 작업이 나눠 그렸고, 1차에 전부 검사기를 통과했다. 규칙 충돌 보고는 없었다.
+      시작 전에 바닥 2칸(<code>footprint: [2, 1]</code>) 규칙을 추가하고, 규칙대로 세운 최대 높이 상자가 1칸·2칸 모두 통과하는지 먼저 계산했다(배치 0의 교훈).
+      두 작업이 동시에 그렸지만 견본 방 세 곳에서 화풍이 갈리지 않았다.</p>
+    <p>다음에 손볼 것(막는 문제는 아님): ① 둥근 벽 장식(시계·거울·아치 창)은 벽 기울기를 열 단위로 밀 때 테두리가 계단처럼 갈라진다 — 원본은 깨끗하고 렌더러의 특성이다.
+      실제 렌더러를 만들 때 둥근 벽 물건을 미리 기울인 원본으로 받을지 정한다. ② <code>piano-toy@1</code>는 피아노보다 건반 달린 수납장처럼 읽힌다 — 악보대·뚜껑을 더한 <code>@2</code> 후보.
+      ③ <code>floor-tile-checker@1</code>은 매우 옅다. ④ <code>dresser-pastel@1</code>은 다른 가구보다 커 보인다.</p>
+  </div>
+  <div class="risk">
+    <span class="label">배치 0이 관문이다</span>
+    <p>코드로 쓴 픽셀 아트는 아이템마다 품질이 고르지 않을 수 있다. 배치 0의 견본 시트로 화풍을 먼저 판정하고, 기준에 못 미치면
+      P1 아이템 수를 늘리기 전에 표현을 단순하게 바꾼다(아이템 크기 축소, 3단 음영 → 2단, 팔레트 축소). 이 판정 전에는 배치 1을 시작하지 않는다.</p>
+  </div>
+</section>
+
+<section id="p0-impl">
+  <div class="sec-head"><span class="n">P0</span><h2>P0 구현 기록 — 2026-12-20</h2></div>
+  <div class="found">
+    <span class="label">들어간 것</span>
+    <p>홈 = 내 방(스타터 방, 계정 없이 시작) · 전시 칸에 작품 걸기/바꾸기/내리기 · 작품 서랍 · 방 보내기(<code>/r/:roomId</code>) · 방 구경 화면 ·
+      감상 화면의 <code>?r=</code>(방문 보상·“방으로 돌아가기”) · 잼 잔액 칩과 보상 토스트(미지급 사유도 아이 말로) ·
+      서버 <code>claimShareReward</code>(품질 기준·내용 지문·일일 상한·첫 무대 업적 100) · <code>saveRoom</code>(소유·공개 범위·서버가 채우는 전시 요약) ·
+      <code>recordPlay</code> 확장(감상 보상 +2: <code>workListeners</code> 문서 생성 성공이 근거, 방문 보상 +3) · <code>unshareWork</code> 확장(방에서 내리기) · Firestore 규칙.</p>
+  </div>
+  <div class="risk">
+    <span class="label">설계와 다르게 한 것 · 미룬 것</span>
+    <ul>
+      <li>바닥 6×6(§04), 캔버스 렌더링(§04), <code>ensureWallet</code> 삭제(§15) — 위 본문에 반영.</li>
+      <li>벽지·바닥재는 방마다 소모하지 않는다 — 한 번 가지면 모든 방에 쓴다(<code>countPlacedItems</code>).</li>
+      <li><strong>미션 보너스 +10은 P1로 미뤘다.</strong> 작품에 <code>missionDay</code>를 기록하는 흐름이 아직 없다.</li>
+      <li>복구 코드로 들어와 서버 방이 이길 때의 확인 대화상자는 P1. 지금은 조용히 서버 방을 쓴다(걸었던 작품은 서랍에 남는다).</li>
+      <li>IndexedDB 3판 업그레이드: 예전 코드는 업그레이드 때 작품 스토어를 지우는 분기가 조건 없이 돌았다. 판별 분기로 고쳤고, v2에 작품·자산을 심은 뒤 v3로 열어 둘 다 남는 것을 브라우저에서 확인했다.</li>
+    </ul>
+  </div>
+  <h3>에뮬레이터 검증</h3>
+  <ul>
+    <li><code>npm run test:emulator</code> — demo 프로젝트(<code>demo-keyc</code>) 에뮬레이터에서 실제 클라이언트 SDK로 42개 항목을 본다(<code>functions/scripts/emulator-room-flow.mjs</code>): 공유 보상·멱등·지문·품질, 지갑·원장·방 규칙, 방 저장의 소유·공개 범위 검사, 감상·방문 보상과 24시간 규칙, 공유 중단 시 방에서 내리기.</li>
+    <li>앱을 에뮬레이터에 붙이기: <code>npm run emulators:demo</code> 후 <code>VITE_FIREBASE_EMULATORS=1 npm run dev</code>. 개발 서버에서만 켜지고 프로덕션 번들에는 들어가지 않는다.</li>
+    <li>브라우저로 본 흐름: 계정 없이 작품을 받침대에 건다 → 공유(보호자 확인) → +20 알림, 잼 칩 120 → 기기의 방이 계정 방으로 올라가고 걸린 작품 유지 → [방 보내기]로 링크 공개 → 다른 브라우저(계정 없음)에서 방 링크로 방이 보이고, 작품을 끝까지 들으면 방 플레이 수 1.</li>
+    <li><strong>결정 — 공유 기간 기본값과 방의 충돌 → ①.</strong> 공유 화면의 기본값은 30일인데 처음에는 링크 방에 기한 없는 공유만 걸 수 있어서, 기본값 그대로 공유한 아이가 “아직 계속 공유하지 않은 작품” 안내를 받았다. 기한 있는 작품도 링크 방에 걸고 기한이 지나면 빈 칸으로 두기로 했다(②“계속 공유로 바꿀까요?” 묻기, ③기본값 바꾸기는 택하지 않음). <code>DisplayRef.expiresAt</code> · <code>isDisplayLive</code> · saveRoom.</li>
+  </ul>
+</section>
+
+<!-- 18 ──────────────────────────────────────────────── -->
+<section id="s18">
+  <div class="sec-head"><span class="n">18</span><h2>측정</h2></div>
+  <p>재방문 전략 문서의 원칙(“전체 재방문율 하나로 판단하지 않는다”)을 따른다. 미니룸이 맞는 방향인지는 아래 다섯 개로 본다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>지표</th><th>뜻</th><th>나쁜 신호</th></tr></thead>
+      <tbody>
+        <tr><th>다른 날 두 번째 공유율</th><td>개편의 1차 목표. 재방문 전략 §4.1과 같은 지표</td><td>개편 전과 차이 없음</td></tr>
+        <tr><th>방 링크 보내기 → 방문 전환</th><td>방이 “보여 줄 만한 것”이 됐는가</td><td>방 링크가 작품 링크보다 덜 열림</td></tr>
+        <tr><th>방문 1회당 플레이 작품 수</th><td>전시가 작품을 누르게 하는가, 구경만 하는가</td><td>평균 1 미만</td></tr>
+        <tr><th>잼 획득 비중 (A:B:C)</th><td>설계 의도는 창작이 절반 이상</td><td>탐험(C)이 가장 큼 → 만들지 않고 돌아다니기만 함</td></tr>
+        <tr><th>잔액 중앙값 추이</th><td>쓸 것이 있는가</td><td>계속 오름 → 살 것이 없음(콘텐츠 부족)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>지표는 원장과 기존 집계에서 계산한다. 새로운 행태 추적 도구는 넣지 않는다(README의 약속).</p>
+</section>
+
+<!-- 19 ──────────────────────────────────────────────── -->
+<section id="s19">
+  <div class="sec-head"><span class="n">19</span><h2>위험</h2></div>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>위험</th><th>왜</th><th>대응</th></tr></thead>
+      <tbody>
+        <tr><th>창작이 꾸미기의 수단이 됨</th><td>잼을 벌려고 대충 만들고 공유</td><td>품질 기준·내용 지문·일일 3작품. 그래도 질이 떨어지면 공유 보상을 낮추고 “감상받기” 비중을 올린다</td></tr>
+        <tr><th>그림 공급이 경제를 묶음</th><td>§10 경계선. 그림은 Codex 배치로 나온다</td><td>분기마다 Codex 배치 하나를 정례화(§17a). 배치가 밀리면 일일 상한을 낮춘다</td></tr>
+        <tr><th>코드로 쓴 그림의 품질</th><td>Codex 픽셀맵은 아이템마다 완성도가 들쭉날쭉할 수 있다</td><td>배치 0 화풍 판정 · 승인된 아이템을 다음 브리프의 기준점으로 · 팔레트 테스트</td></tr>
+        <tr><th>앱 용량 · 심사</th><td>.ait가 이미 약 13MB. 아틀라스를 번들에 넣으면 커진다</td><td>아틀라스는 Hosting에서 받고 캐시. 앱인토스 정책 문서 확인 필요(아래)</td></tr>
+        <tr><th>아이들 사이 비교·소외</th><td>방이 화려한 아이와 아닌 아이</td><td>공개 목록은 무작위·최근순만, 인기순 없음. 방 순위 없음</td></tr>
+        <tr><th>잃어버린 기기</th><td>지갑이 uid에 붙어 있다</td><td>복구 코드 안내를 “잼 100 이상 모였을 때” 한 번 더 띄운다</td></tr>
+        <tr><th>우리 반과 방의 경계</th><td>반 작품을 방에 걸고 싶어 하는 아이가 생긴다</td><td>반 작품(<code>group</code>)은 방에 걸 수 없다는 규칙을 관문에서 설명하고, 따로 링크 공유하는 길을 안내(§13a). 기존 회사 그룹도 “우리 반” 문구로 보인다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="risk">
+    <span class="label">확인하지 못한 것</span>
+    <p>앱인토스 개발자 문서에서 인앱 결제·디지털 재화·리워드·연령 정책을 검색했지만 검색 도구가 결과를 돌려주지 않았다.
+      따라서 <strong>“현금 결제 없는 닫힌 토큰 경제”가 앱인토스 심사 기준에 맞는지, 토스 이용자 중 초등학생이 실제로 얼마나 되는지</strong>는 이 문서가 확인하지 않았다.
+      앱인토스 이용 연령이 초등학생을 충분히 포함하지 않는다면, 초등학생 대상 개편의 주 채널은 토스가 아니라 웹(학교·가정의 브라우저 링크)이 된다. P0 착수 전에 확인한다.</p>
+  </div>
+</section>
+
+<!-- 20 ──────────────────────────────────────────────── -->
+<section id="s20">
+  <div class="sec-head"><span class="n">20</span><h2>결정 기록과 남은 확인</h2></div>
+  <p>2026-12-19에 아래 여섯이 확정됐다.</p>
+  <div class="table-wrap wide">
+    <table>
+      <thead><tr><th>#</th><th>질문</th><th>결정</th><th>반영한 곳</th></tr></thead>
+      <tbody>
+        <tr><th>1</th><td>토큰 이름</td><td><strong>잼 (Jam)</strong>. 후보였던 딸깍·키콩·캡은 버림</td><td>§07 · 전체 문구</td></tr>
+        <tr><th>2</th><td>현금 결제</td><td><strong>하지 않는다. 계획도 없다</strong></td><td>◆ · §07 규칙 2. 결제 대비 필드(원장 <code>origin</code> 등)를 두지 않음</td></tr>
+        <tr><th>3</th><td>회사용 그룹 기능</td><td><strong>“우리 반”으로 전환</strong></td><td>§13a · §13 놀러 가기 탭</td></tr>
+        <tr><th>4</th><td>공개 방 목록</td><td><strong>연다</strong></td><td>§11 공개 방 목록 조건 · §15 <code>listPublicRooms</code> · P2</td></tr>
+        <tr><th>5</th><td>픽셀 아트 제작</td><td><strong>Codex가 담당</strong></td><td>§17a 파이프라인 · §17 일정 · §19 위험</td></tr>
+        <tr><th>6</th><td>계정 없이 꾸미기</td><td><strong>허용</strong></td><td>§14 계정 없이 꾸미기 · 이관 규칙</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>P0 착수 전에 확인할 것</h3>
+  <ol class="questions">
+    <li><div><p class="q">앱인토스 정책과 이용 연령</p>
+      <p class="a">현금 결제가 없는 닫힌 토큰 경제가 앱인토스 심사 기준에 맞는지, 토스 이용자에 초등학생이 실제로 얼마나 포함되는지 확인하지 못했다(§19). 포함되지 않는다면 주 채널은 웹 링크(학교·가정 브라우저)가 되고, 우리 반 QR도 웹 기준으로 설계한다.</p></div></li>
+    <li><div><p class="q">보호자 확인 범위의 법률 검토</p>
+      <p class="a">지갑·원장이라는 새 활동 기록, 공개 방 목록이라는 새 노출 경로가 생긴다(§02). 지금 공유 관문의 보호자 확인으로 충분한지 출시 전에 검토받는다.</p></div></li>
+    <li><div><p class="q">Codex 배치 0의 화풍 판정</p>
+      <p class="a">배치 0 견본 시트가 기준을 넘는지 사람이 판정한다(§17a). 이 판정이 P1 상점 아이템 수와 일정을 정한다.</p></div></li>
+  </ol>
+</section>
+
+</main>
+</div>
+</body>
+</html>

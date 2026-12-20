@@ -43,6 +43,18 @@ import { onRequest, onCall, HttpsError } from 'firebase-functions/v2/https';
  */
 import { setGlobalOptions } from 'firebase-functions/v2/options';
 import { createHash, randomBytes } from 'node:crypto';
+import { CATALOG, STARTER_KIT, THEMES } from './catalog.js';
+import {
+  ACHIEVEMENT,
+  LISTENER_MIN_AGE_MS,
+  REWARD,
+  contentFingerprint,
+  keyColors,
+  kstDay,
+  planGrant,
+  qualityProblems,
+  todayOf,
+} from './economy.js';
 
 initializeApp();
 
@@ -750,6 +762,8 @@ export const recordPlay = onCall(CALLABLE_OPTIONS, async (request) => {
   const presses = Math.max(0, Math.min(1000, Number(request.data?.presses) || 0));
   const groupId = String(request.data?.groupId || '');
   const completed = request.data?.completed === true;
+  const roomIdInput = String(request.data?.roomId || '');
+  const roomId = ROOM_ID.test(roomIdInput) ? roomIdInput : '';
 
   const now = Date.now();
   /*
@@ -781,7 +795,20 @@ export const recordPlay = onCall(CALLABLE_OPTIONS, async (request) => {
     }
   }
 
-  if (throttled) return { ok: true, throttled: true, group };
+  /*
+   * 잼 보상은 throttle과 무관하게 판정한다 — 근거가 메모리가 아니라 문서의 유무다(rewardCompletedPlay).
+   * 실패해도 재생 집계는 계속한다.
+   */
+  let reward = null;
+  if (completed && !inGroup) {
+    try {
+      reward = await rewardCompletedPlay(uid, workId, roomId, now);
+    } catch (error) {
+      console.warn('잼 보상 실패', workId, roomId, error?.code || error);
+    }
+  }
+
+  if (throttled) return { ok: true, throttled: true, group, reward };
 
   await db.doc(`workStats/${workId}`).set(
     {
@@ -809,7 +836,7 @@ export const recordPlay = onCall(CALLABLE_OPTIONS, async (request) => {
     console.warn('정렬용 재생 수를 올리지 못했습니다', workId, error?.code || error);
   }
 
-  return { ok: true, group };
+  return { ok: true, group, reward };
 });
 
 /* ── unshareWork ───────────────────────────────────── */
@@ -871,7 +898,17 @@ export const unshareWork = onCall(CALLABLE_OPTIONS, async (request) => {
     .delete()
     .catch(() => {});
 
-  return { ok: true, withdrawnFrom: groupIds.length };
+  /*
+   * 내 방에 걸려 있던 것도 내린다. 작품은 지웠는데 방에 제목·색 요약이 남아 있으면
+   * “공유 중단 = 실제 삭제”라는 약속이 반쯤 깨진다. 실패해도 공유 중단 자체는 성공이다 —
+   * 방을 다시 저장할 때 saveRoom이 사라진 작품의 요약을 비운다.
+   */
+  const roomsTouched = await dropWorkFromOwnerRooms(uid, workId).catch((error) => {
+    console.warn('방에서 작품을 내리지 못했습니다', workId, error?.code || error);
+    return 0;
+  });
+
+  return { ok: true, withdrawnFrom: groupIds.length, roomsTouched };
 });
 
 /* ── 그룹 ──────────────────────────────────────────── */
@@ -1886,3 +1923,355 @@ export const redeemRecoveryCode = onCall(CALLABLE_OPTIONS, async (request) => {
   await snap.ref.set({ lastUsedAt: Date.now() }, { merge: true }).catch(() => {});
   return { token };
 });
+
+/* ── 미니룸 · 잼 ───────────────────────────────────── */
+
+/*
+ * 설계: docs/miniroom-design.html §14 · §15 · §16.
+ *
+ * 규칙은 그룹과 같다 — 클라이언트는 지갑·원장·방을 쓰지 못하고, 여기 callable만 Admin SDK로 쓴다.
+ *
+ *   wallets/{uid}                 잔액 · 오늘 획득 · 생성 시각
+ *   wallets/{uid}/ledger/{key}    원장. **문서 id가 멱등 키**다 — 같은 키로 두 번 와도 한 번만 준다
+ *   wallets/{uid}/marks/{key}     지급 판정용 표식(내용 지문 등). 클라이언트에 안 보인다
+ *   workListeners/{workId}/by/{uid}  “이 사람이 이 작품을 끝까지 들었다” 평생 1회
+ *   rooms/{roomId}                방
+ *   roomStats/{roomId}            방의 플레이 수
+ *
+ * 지갑은 **공유 보상을 처음 받을 때** 생긴다. 공유 관문(보호자 확인)을 지난 뒤에만 잼이 생긴다는 뜻이다.
+ * 작가 쪽 감상 보상은 지갑이 없으면 만들어서 준다 — 작품이 공유돼 있다는 것이 이미 관문을 지났다는 증거다.
+ */
+
+const ROOM_ID = /^[A-Za-z0-9_-]{10}$/;
+const PID = /^[A-Za-z0-9_-]{1,16}$/;
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+const ROOMS_PER_OWNER_MAX = 1; // P0. 방 구매(P1)가 지갑의 roomSlots로 늘린다.
+const ROOM_PLACEMENTS_MAX = 40;
+const ROOM_DISPLAYS_MAX = 12;
+const ROOM_GRID = 6;
+
+const walletRef = (uid) => db.doc(`wallets/${uid}`);
+const ledgerRef = (uid, key) => db.doc(`wallets/${uid}/ledger/${key}`);
+const markRef = (uid, key) => db.doc(`wallets/${uid}/marks/${key}`);
+const roomRef = (roomId) => db.doc(`rooms/${roomId}`);
+
+/**
+ * 트랜잭션 안에서 잼을 준다. 읽기는 호출자가 이미 끝냈어야 한다(Firestore 트랜잭션은 읽기 → 쓰기 순서).
+ *
+ * wallet: 읽은 지갑 데이터(없으면 null). 없으면 새로 만든다.
+ * grants: [{ key, delta, reason, ref, capped }] — capped면 delta가 이미 상한을 반영한 값이다.
+ * 반환: 쓰기 후 잔액.
+ */
+function writeGrants(tx, uid, wallet, today, day, now, grants) {
+  const real = grants.filter((g) => g.delta > 0);
+  let balance = Number(wallet?.balance) || 0;
+  let lifetime = Number(wallet?.lifetime) || 0;
+  for (const g of real) {
+    balance += g.delta;
+    lifetime += g.delta;
+    tx.set(ledgerRef(uid, g.key), {
+      delta: g.delta,
+      reason: g.reason,
+      ref: g.ref || null,
+      at: now,
+      balanceAfter: balance,
+    });
+  }
+  tx.set(
+    walletRef(uid),
+    {
+      balance,
+      lifetime,
+      day,
+      today,
+      updatedAt: now,
+      ...(wallet ? {} : { createdAt: now }),
+    },
+    { merge: true },
+  );
+  return balance;
+}
+
+/**
+ * 공유 보상. 클라이언트가 공유를 마친 직후 부른다.
+ *
+ * 작품 문서를 **서버에서 다시 읽어** 판정한다 — 공유됐는지, 내 작품인지, 품질 기준, 내용 지문.
+ * 실패 사유는 오류가 아니라 결과로 돌려준다. 공유 자체는 이미 성공했고, 보상이 없을 뿐이다.
+ */
+export const claimShareReward = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요해요');
+  const workId = String(request.data?.workId || '');
+  if (!WORK_ID.test(workId)) throw new HttpsError('invalid-argument', '작품 번호가 이상해요');
+
+  const snap = await db.doc(`works/${workId}`).get();
+  const work = snap.exists ? snap.data() : null;
+  if (!work || work.authorUid !== uid) {
+    throw new HttpsError('permission-denied', '내 작품이 아니에요');
+  }
+  if (work.visibility !== 'link' && work.visibility !== 'group') {
+    return { granted: 0, reason: 'notShared' };
+  }
+
+  // 우리 반 작품은 어떤 방에도 못 건다. 기한 있는 공유는 방에 걸린 채로 두고, 기한이 지나면 빈 칸이 된다(§11).
+  if (work.visibility === 'group') await dropWorkFromOwnerRooms(uid, workId);
+  if (isExpired(work)) return { granted: 0, reason: 'notShared' };
+  const problems = qualityProblems(work);
+  const fingerprint = contentFingerprint(work);
+  const now = Date.now();
+  const day = kstDay(now);
+
+  return db.runTransaction(async (tx) => {
+    const [walletSnap, shareSnap, markSnap, achSnap] = await tx.getAll(
+      walletRef(uid),
+      ledgerRef(uid, `share:${workId}`),
+      markRef(uid, `fp:${fingerprint}`),
+      ledgerRef(uid, 'ach:first-share'),
+    );
+    const wallet = walletSnap.exists ? walletSnap.data() : null;
+    const balanceNow = Number(wallet?.balance) || 0;
+
+    if (shareSnap.exists) return { granted: 0, reason: 'already', balance: balanceNow };
+    if (problems.length) {
+      // 지갑이 없더라도 여기서 만들지 않는다 — 첫 공유가 품질 미달이면 다음 공유 때 만든다.
+      return { granted: 0, reason: 'quality', problems, balance: balanceNow };
+    }
+    if (markSnap.exists) return { granted: 0, reason: 'duplicate', balance: balanceNow };
+
+    const secretBonus = Array.isArray(work.secrets) && work.secrets.length > 0 ? REWARD.secretBonus : 0;
+    const plan = planGrant(todayOf(wallet, day), 'share', REWARD.share + secretBonus);
+    if (plan.granted === 0) return { granted: 0, reason: 'dailyCap', balance: balanceNow };
+
+    const achievement = achSnap.exists ? 0 : ACHIEVEMENT['first-share'];
+    const balance = writeGrants(tx, uid, wallet, plan.today, day, now, [
+      { key: `share:${workId}`, delta: plan.granted, reason: 'share', ref: workId },
+      { key: 'ach:first-share', delta: achievement, reason: 'ach:first-share', ref: workId },
+    ]);
+    tx.set(markRef(uid, `fp:${fingerprint}`), { workId, at: now });
+    return { granted: plan.granted, achievement, reason: null, balance };
+  });
+});
+
+/**
+ * 끝까지 들은 재생에 붙는 보상 — recordPlay가 부른다.
+ *
+ * ① 작가: (작품, 감상자) 평생 1회 +2. 감상자는 지갑이 24시간 이상 된 사람만(§16 부계정 대책).
+ *    판정은 workListeners 문서의 **create 성공 여부**다. recordPlay의 throttleHit은 인스턴스
+ *    메모리라 여러 인스턴스·재시작에서 새어 나가므로 돈의 근거가 될 수 없다.
+ * ② 방문자: 남의 방에서 그 방에 걸린 작품을 끝까지 들으면 (방, 날짜) 1회 +3. 지갑이 있는 사람만.
+ *
+ * 반환: { listen: boolean, visit: number }. 실패는 삼키고 재생 집계를 막지 않는다.
+ */
+async function rewardCompletedPlay(uid, workId, roomId, now) {
+  const result = { listen: false, visit: 0 };
+  const [workSnap, listenerWalletSnap, roomSnap] = await db.getAll(
+    db.doc(`works/${workId}`),
+    walletRef(uid),
+    ...(roomId ? [roomRef(roomId)] : []),
+  );
+  const work = workSnap.exists ? workSnap.data() : null;
+  if (work?.visibility !== 'link' || isExpired(work)) return result;
+  const listenerWallet = listenerWalletSnap.exists ? listenerWalletSnap.data() : null;
+  const day = kstDay(now);
+
+  const authorUid = typeof work.authorUid === 'string' ? work.authorUid : '';
+  const eligible =
+    listenerWallet && Number(listenerWallet.createdAt) > 0 &&
+    now - Number(listenerWallet.createdAt) >= LISTENER_MIN_AGE_MS;
+  if (authorUid && authorUid !== uid && eligible) {
+    result.listen = await db.runTransaction(async (tx) => {
+      const marker = db.doc(`workListeners/${workId}/by/${uid}`);
+      const [markerSnap, authorWalletSnap] = await tx.getAll(marker, walletRef(authorUid));
+      if (markerSnap.exists) return false;
+      const authorWallet = authorWalletSnap.exists ? authorWalletSnap.data() : null;
+      const plan = planGrant(todayOf(authorWallet, day), 'listen', REWARD.listen);
+      tx.create(marker, { at: now });
+      writeGrants(tx, authorUid, authorWallet, plan.today, day, now, [
+        { key: `listen:${workId}:${uid}`, delta: plan.granted, reason: 'listen', ref: workId },
+      ]);
+      return plan.granted > 0;
+    });
+  }
+
+  const room = roomSnap?.exists ? roomSnap.data() : null;
+  const hangsHere = Array.isArray(room?.displays) && room.displays.some((d) => d?.workId === workId);
+  if (room && hangsHere && room.ownerUid !== uid && room.visibility !== 'private') {
+    await db.doc(`roomStats/${roomId}`).set(
+      { plays: FieldValue.increment(1), updatedAt: now },
+      { merge: true },
+    );
+    if (listenerWallet) {
+      result.visit = await db.runTransaction(async (tx) => {
+        const key = `visit:${roomId}:${day}`;
+        const [visitSnap, walletSnap] = await tx.getAll(ledgerRef(uid, key), walletRef(uid));
+        if (visitSnap.exists) return 0;
+        const wallet = walletSnap.exists ? walletSnap.data() : null;
+        const plan = planGrant(todayOf(wallet, day), 'visit', REWARD.visit);
+        if (plan.granted === 0) return 0;
+        writeGrants(tx, uid, wallet, plan.today, day, now, [
+          { key, delta: plan.granted, reason: 'visit', ref: roomId },
+        ]);
+        return plan.granted;
+      });
+    }
+  }
+  return result;
+}
+
+/** 들어온 방 문서를 검사·정리한다. 틀리면 HttpsError. */
+function parseRoomInput(input) {
+  const bad = (what) => {
+    throw new HttpsError('invalid-argument', `방 정보가 이상해요 (${what})`);
+  };
+  if (!input || typeof input !== 'object') bad('room');
+  const id = String(input.id || '');
+  if (!ROOM_ID.test(id)) bad('id');
+  if (input.schemaVersion !== 1) bad('schemaVersion');
+  if (!THEMES.includes(input.themeId)) bad('themeId');
+  if (input.wallItem !== 'wall-cozy@1' || input.floorItem !== 'floor-cozy@1') bad('surface');
+  if (input.visibility !== 'private' && input.visibility !== 'link') bad('visibility');
+
+  const placements = Array.isArray(input.placements) ? input.placements : bad('placements');
+  if (placements.length > ROOM_PLACEMENTS_MAX) bad('placements');
+  const cleanPlacements = placements.map((p) => {
+    const def = CATALOG[p?.itemId];
+    if (!def || typeof p.itemId !== 'string' || !Object.hasOwn(CATALOG, p.itemId) || def.surface === 'room' || typeof p.pid !== 'string' || !PID.test(p.pid)) bad('placement');
+    const surface = p.surface;
+    if (!['floor', 'wallL', 'wallR'].includes(surface)) bad('surface');
+    if ((surface === 'floor') !== (def.surface === 'floor')) bad('surface');
+    const x = Number(p.x);
+    const y = Number(p.y);
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= ROOM_GRID || y >= ROOM_GRID) bad('xy');
+    if (p.rot !== 0 && p.rot !== 1) bad('rot');
+    return { pid: p.pid, itemId: p.itemId, surface, x, y, rot: p.rot };
+  });
+  const byPid = new Map(cleanPlacements.map((p) => [p.pid, p]));
+  if (byPid.size !== cleanPlacements.length) bad('pid');
+
+  const displays = Array.isArray(input.displays) ? input.displays : bad('displays');
+  if (displays.length > ROOM_DISPLAYS_MAX) bad('displays');
+  const slotsTaken = new Set();
+  const worksTaken = new Set();
+  const cleanDisplays = displays.map((d) => {
+    const p = byPid.get(d?.pid);
+    const slot = Number(d?.slot);
+    if (!p || !Number.isInteger(slot) || slot < 0 || slot >= CATALOG[p.itemId].slots) bad('slot');
+    const workId = String(d?.workId || '');
+    if (!WORK_ID.test(workId) || d?.source !== 'own') bad('work');
+    const slotKey = `${p.pid}#${slot}`;
+    if (slotsTaken.has(slotKey) || worksTaken.has(workId)) bad('duplicate');
+    slotsTaken.add(slotKey);
+    worksTaken.add(workId);
+    return { pid: p.pid, slot, workId, source: 'own', preview: null, expiresAt: null };
+  });
+
+  return {
+    id,
+    schemaVersion: 1,
+    themeId: input.themeId,
+    ownerNick: String(input.ownerNick || '').slice(0, 20),
+    wallItem: input.wallItem,
+    floorItem: input.floorItem,
+    placements: cleanPlacements,
+    displays: cleanDisplays,
+    visibility: input.visibility,
+  };
+}
+
+/**
+ * 방 저장 — 만들기와 고치기 둘 다.
+ *
+ * 서버가 지키는 것은 **소유와 공개 범위**뿐이다(§15). 겹침·면 경계 같은 배치 판정은 하지 않는다 —
+ * 겹쳐 놓여도 경제적 피해가 없고, 같은 판정을 두 언어로 유지하는 비용이 더 크다.
+ *
+ *   · 놓인 아이템 수 ≤ 보유 수 (P0은 스타터 묶음 = 기본 보유)
+ *   · 걸린 작품은 내 작품. 'group' 작품은 어떤 방에도 못 건다 — 반 친구만 본다는 약속을 방이 깨면 안 된다
+ *   · 'link' 방의 작품은 링크 공유 중이어야 한다. 'private' 방은 아직 안 올린 로컬 작품도 된다
+ *   · 기한 있는 공유도 걸 수 있다. 기한이 **이미 지난** 작품은 거절하지 않고 조용히 내린다 —
+ *     거절하면 아이가 다른 칸을 고치려다 “공유 안 한 작품” 안내에 막힌다. 화면은 이미 빈 칸으로 그리고 있다
+ *   · 전시 요약(preview)과 공유 기한(expiresAt)은 작품 문서에서 서버가 채운다. 클라이언트가 보낸 값은 버린다
+ */
+export const saveRoom = onCall(CALLABLE_OPTIONS, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요해요');
+  const room = parseRoomInput(request.data?.room);
+
+  const used = {};
+  for (const p of room.placements) used[p.itemId] = (used[p.itemId] || 0) + 1;
+  for (const [itemId, n] of Object.entries(used)) {
+    if (n > (STARTER_KIT[itemId] || 0)) {
+      throw new HttpsError('failed-precondition', '가지고 있지 않은 아이템이 있어요', { reason: 'notOwned', itemId });
+    }
+  }
+
+  const now = Date.now();
+  const ref = roomRef(room.id);
+  return db.runTransaction(async (tx) => {
+    const existing = await tx.get(ref);
+    if (existing.exists && existing.data().ownerUid !== uid) {
+      throw new HttpsError('permission-denied', '내 방이 아니에요');
+    }
+    if (!existing.exists) {
+      const mine = await tx.get(db.collection('rooms').where('ownerUid', '==', uid).limit(ROOMS_PER_OWNER_MAX));
+      if (mine.size >= ROOMS_PER_OWNER_MAX) {
+        throw new HttpsError('resource-exhausted', '방을 더 만들 수 없어요', { reason: 'roomLimit' });
+      }
+    }
+    const workSnaps = room.displays.length
+      ? await tx.getAll(...room.displays.map((d) => db.doc(`works/${d.workId}`)))
+      : [];
+    const notShared = [];
+    const expired = new Set();
+    room.displays.forEach((d, i) => {
+      const work = workSnaps[i].exists ? workSnaps[i].data() : null;
+      if (work && work.authorUid !== uid) {
+        throw new HttpsError('permission-denied', '내 작품만 걸 수 있어요', { reason: 'notMine', workId: d.workId });
+      }
+      if (work?.visibility === 'link' && isExpired(work)) {
+        expired.add(d.workId);
+        return;
+      }
+      if (work?.visibility === 'group') {
+        throw new HttpsError('failed-precondition', '우리 반에 낸 작품은 방에 걸 수 없어요', { reason: 'groupWork', workId: d.workId });
+      }
+      if (room.visibility === 'link' && work?.visibility !== 'link') notShared.push(d.workId);
+      if (work) {
+        d.expiresAt = Number(work.expiresAt) > 0 ? Number(work.expiresAt) : null;
+        d.preview = {
+          title: String(work.title || '').slice(0, 20),
+          nick: String(work.authorNick || '').slice(0, 30),
+          colors: keyColors(work),
+        };
+      }
+    });
+    if (notShared.length) {
+      throw new HttpsError('failed-precondition', '먼저 공유해야 하는 작품이 있어요', { reason: 'notShared', workIds: notShared });
+    }
+
+    const saved = {
+      ...room,
+      displays: room.displays.filter((d) => !expired.has(d.workId)),
+      ownerUid: uid,
+      createdAt: existing.exists ? existing.data().createdAt : now,
+      updatedAt: now,
+    };
+    tx.set(ref, saved);
+    return { room: saved };
+  });
+});
+
+/** 주인의 방들에서 이 작품을 내린다. 바꾼 방 수를 돌려준다. */
+async function dropWorkFromOwnerRooms(uid, workId) {
+  return db.runTransaction(async (tx) => {
+    const rooms = await tx.get(db.collection('rooms').where('ownerUid', '==', uid));
+    let touched = 0;
+    for (const doc of rooms.docs) {
+      const displays = doc.data().displays ?? [];
+      const kept = displays.filter((d) => d.workId !== workId);
+      if (kept.length === displays.length) continue;
+      tx.update(doc.ref, { displays: kept, updatedAt: Date.now() });
+      touched++;
+    }
+    return touched;
+  });
+}

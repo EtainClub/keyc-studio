@@ -9,6 +9,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { workBytes } from '../../storage/db';
 import { explainFirebaseError, shareUrl, unshareWork } from '../../storage/remote';
+import { adoptLocalRoom, dropWorkFromLocalRooms, loadOrCreateLocalRoom } from '../../storage/rooms';
+import { claimShareReward } from '../../storage/wallet';
+import type { Work } from '../../work-model/types';
 import { t } from '../../i18n';
 import { isTossApp } from '../../platform/toss';
 import { HINT_MAX, TITLE_MAX } from '../../work-model/types';
@@ -90,6 +93,8 @@ export function WorkCardScreen() {
     setConfirmStop(false);
     try {
       await unshareWork(draft.id);
+      // 서버의 방은 unshareWork가 내렸다. 이 기기의 방에서도 내린다.
+      await dropWorkFromLocalRooms(draft.id).catch((e) => console.warn('[card] 방에서 작품을 내리지 못했어요', e));
       patchDraft({ visibility: 'local' });
       setUrl(null);
       setNotice(t('card.shareStopped'));
@@ -245,9 +250,28 @@ export function WorkCardScreen() {
               authorUid: published.authorUid,
               authorNick: published.authorNick,
             });
+            void afterShared(published);
           }}
         />
       )}
     </main>
   );
+}
+
+/**
+ * 공유가 끝난 뒤 — 잼을 청구하고, 계정 없이 꾸미던 방을 이 계정의 방으로 올린다.
+ *
+ * 둘 다 실패해도 공유는 이미 성공했다. 보상은 화면 위 토스트로 알리고(wallet.ts),
+ * 방은 다음에 홈을 열 때 syncMyRoom이 다시 맞춘다. 그래서 여기서는 기다리지 않는다.
+ */
+async function afterShared(work: Work): Promise<void> {
+  await claimShareReward(work.id);
+  const uid = work.authorUid;
+  if (!uid) return;
+  try {
+    const local = await loadOrCreateLocalRoom(work.authorNick, uid);
+    await adoptLocalRoom(uid, local);
+  } catch (e) {
+    console.warn('[card] 방을 계정에 올리지 못했어요', e);
+  }
 }

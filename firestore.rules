@@ -31,6 +31,11 @@ service cloud.firestore {
           || request.resource.data.avatarSource == 'custom');
       allow delete: if request.auth != null && request.auth.uid == uid;
 
+      match /inventory/{itemId} {
+        allow get, list: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+
       match /works/{workId} {
         allow get, list, delete: if request.auth != null && request.auth.uid == uid;
         allow create, update: if request.auth != null
@@ -149,9 +154,8 @@ service cloud.firestore {
         && request.resource.data.get('replayCount', -1) == resource.data.get('replayCount', -1)
         // 그룹 소속도 같은 이유로 그대로여야 한다(create의 주석 참고).
         && request.resource.data.get('groupIds', []) == resource.data.get('groupIds', [])
-        // 클라이언트는 업로드 중 local에서 공개 link까지만 전환한다. group 전환과
-        // groupIds 갱신은 submitToGroup Function만 수행한다.
-        && (resource.data.visibility == 'local'
+        // 재공유도 업로드 중에는 local로 돌아간다. 반 전용 작품은 그대로 잠근다.
+        && (resource.data.visibility in ['local', 'link']
           ? request.resource.data.visibility in ['local', 'link']
           : request.resource.data.visibility == resource.data.visibility);
 
@@ -230,6 +234,48 @@ service cloud.firestore {
     }
 
     match /recoveryOwners/{uid} {
+      allow read, write: if false;
+    }
+
+    /*
+     * ── 미니룸 · 잼 ─────────────────────────────────────
+     *
+     * 잔액·원장·방은 **클라이언트가 쓰지 못한다.** claimShareReward · saveRoom · recordPlay
+     * callable만 Admin SDK로 쓴다(docs/miniroom-design.html §14). 그룹과 같은 판단이다 —
+     * 놓은 아이템을 실제로 가졌는지를 규칙 안에서 보려면 아이템마다 get()이 필요하다.
+     */
+    match /wallets/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+
+      // 잼 수첩(최근 원장). 자기 것만 훑는다.
+      match /ledger/{key} {
+        allow get, list: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      // 지급 판정용 표식(내용 지문 등). 클라이언트에 보일 이유가 없다.
+      match /marks/{key} {
+        allow read, write: if false;
+      }
+    }
+
+    match /rooms/{roomId} {
+      // 링크를 아는 사람은 계정 없이도 방을 본다(작품 링크와 같다). 비공개 방은 주인만.
+      allow get: if resource.data.visibility in ['link', 'public']
+        || (request.auth != null && resource.data.ownerUid == request.auth.uid);
+      // “내 방 목록” — 쿼리가 ownerUid == 내 uid로 묶여 있을 때만 통과한다. 남의 방은 훑을 수 없다.
+      allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /roomStats/{roomId} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // “누가 무엇을 끝까지 들었는가” — 그룹 listens와 같은 이유로 읽기도 막는다.
+    match /workListeners/{workId}/by/{uid} {
       allow read, write: if false;
     }
   }

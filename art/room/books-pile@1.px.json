@@ -1,0 +1,34 @@
+{
+  "id": "books-pile@1",
+  "kind": "floor-item",
+  "size": [
+    32,
+    24
+  ],
+  "rows": [
+    "................................",
+    "...............eeeee............",
+    "............eebbbbbbeee.........",
+    "..........ebbbbbbbbbbbbeee......",
+    ".......ebbbbbbbbbbbbbbbbbbee....",
+    ".......e222bbbbbbbbbbbbeddde....",
+    ".......eee2222bbbbbbedddddde....",
+    "........meee22222eddddddde......",
+    ".....mjjjjjeee222edddddemm......",
+    ".....m111jjjjeee2edddelllm......",
+    ".....mmm1111jjjeeeeelllllm......",
+    ".......mmm11111mlllllllm........",
+    ".......trmmm111mlllllmrrrtt.....",
+    "....trrrrrrmmm1mlllmrrrrrrrtt...",
+    "....t222rrrrrmmmmmrrrrrrrtsst...",
+    "....ttt2222rrrrrrrrrrrtssssst...",
+    "......ttt22222rrrrrtsssssst.....",
+    "........ttt22222tssssssst.......",
+    "..........ttt222tssssst.........",
+    "............ttt2tssst...........",
+    "................................",
+    "................................",
+    "................................",
+    "................................"
+  ]
+}

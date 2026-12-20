@@ -48,13 +48,18 @@ export function ViewScreen() {
   /**
    * 그룹 리플레이 링크(`/w/:id?g=...`)에서 왔는지. ref로 들고 있는 이유: 이 값을
    * playReplay의 useCallback 의존성에 넣으면 groupId가 바뀔 때마다 콜백이 새로
-   * 만들어지고, 그러면 아래 마운트 effect(`[id, engine, playReplay]`)가 다시 돌아
+   * 만들어지고, 그러면 아래 마운트 effect(`[id, engine, playReplay, freeFromRoom, startFree]`)가 다시 돌아
    * 이미 재생 중인 작품을 처음부터 다시 불러온다. 이 화면에서 g는 마운트 중에
    * 바뀔 이유가 없는 값이라 ref로 최신값만 읽으면 충분하다.
    */
   const groupId = searchParams.get('g');
   const groupIdRef = useRef<string | null>(null);
   groupIdRef.current = groupId;
+  /** 방에서 들어왔는지(`?r=`). 그룹과 같은 이유로 ref로 읽는다. 방문 보상이 이 값으로 정해진다. */
+  const roomId = searchParams.get('r');
+  const freeFromRoom = Boolean(roomId && !groupId && searchParams.get('free') === '1');
+  const roomIdRef = useRef<string | null>(null);
+  roomIdRef.current = roomId;
 
   /**
    * 그룹에서 들어왔으면 그 그룹 스테이지로 정확히 되돌아가는 길을 화면에 둔다.
@@ -64,14 +69,18 @@ export function ViewScreen() {
    * 목록으로 돌아간다. `nav(-1)`도 쓰지 않는다: 공유 링크로 바로 열었을 때는
    * 돌아갈 이전 항목이 아예 없어 앱 밖으로 나가버린다.
    */
-  const backTo = groupId ? `/feed?g=${encodeURIComponent(groupId)}` : null;
+  const backTo = groupId
+    ? `/feed?g=${encodeURIComponent(groupId)}`
+    : roomId
+      ? `/r/${encodeURIComponent(roomId)}`
+      : null;
 
   useResumeOnVisible(() => void engine.resume());
 
   const playReplay = useCallback(
     async (w: Work) => {
       await engine.unlock();
-      void recordPlay(w.id, 0, { groupId: groupIdRef.current });
+      void recordPlay(w.id, 0, { groupId: groupIdRef.current, roomId: roomIdRef.current });
       setProgress(0);
       setPhase('replay');
       // 다시 보기는 처음부터다. 지난 재생의 발자국이 남아 있으면 같은 작품이 다른 그림으로 시작한다.
@@ -83,7 +92,7 @@ export function ViewScreen() {
           // 시작 시점과 따로, 끝까지 들었을 때만 "한 표"를 보고한다. 이걸 빠뜨리면
           // 그룹의 고유 청취자 수가 영영 늘지 않는다 — 중간에 나가버린 재생까지
           // 표로 세면 "몇 명이 진짜 들었는지"라는 지표 자체가 무의미해진다.
-          void recordPlay(w.id, 0, { groupId: groupIdRef.current, completed: true });
+          void recordPlay(w.id, 0, { groupId: groupIdRef.current, roomId: roomIdRef.current, completed: true });
         },
       });
     },
@@ -143,7 +152,8 @@ export function ViewScreen() {
       await engine.prepare(w.keys);
       if (!alive) return;
       // 오디오가 이미 열려 있으면(같은 세션에서 넘어온 경우) 바로 재생한다.
-      if (engine.audioContext.state === 'running') void playReplay(w);
+      if (freeFromRoom) void startFree(w);
+      else if (engine.audioContext.state === 'running') void playReplay(w);
       else setPhase('idle');
     })();
 
@@ -151,7 +161,7 @@ export function ViewScreen() {
       alive = false;
       engine.stop();
     };
-  }, [id, engine, playReplay]);
+  }, [id, engine, playReplay, freeFromRoom, startFree]);
 
   if (phase === 'loading') {
     return (
@@ -168,7 +178,7 @@ export function ViewScreen() {
         {/* 그룹에서 왔다면 홈이 아니라 그룹으로 돌려보낸다 — 없어진 작품 하나 때문에
             그룹 스테이지 밖으로 튕겨 나갈 이유가 없다. */}
         <button type="button" className="chip" onClick={() => nav(backTo ?? '/')}>
-          {backTo ? t('view.toGroupStage') : t('card.toHome')}
+          {groupId ? t('view.toGroupStage') : roomId ? t('room.backToRoom') : t('card.toHome')}
         </button>
       </main>
     );
@@ -189,11 +199,11 @@ export function ViewScreen() {
           <button
             type="button"
             className="chip view-back"
-            data-mode="group"
+            data-mode={groupId ? 'group' : undefined}
             onClick={() => nav(backTo)}
           >
             {!isTossApp() && <span aria-hidden="true">← </span>}
-            {t('view.backGroupStage')}
+            {groupId ? t('view.backGroupStage') : t('room.backToRoom')}
           </button>
         )}
         <h1>{work.title || t('common.untitled')}</h1>

@@ -39,3 +39,6 @@ ui-debug.log
 # Apps in Toss build output
 .granite/
 *.ait
+
+# 미니룸 견본 시트 (scripts/build-room-atlas.mjs 산출물)
+art/room/out/

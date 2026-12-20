@@ -34,6 +34,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    // functions/는 별도 패키지지만 순수 규칙(economy.js · catalog.js)은 여기서 함께 시험한다.
+    // `functions/*.test.js`로 한 단계만 본다 — functions/node_modules를 훑지 않게.
+    include: ['src/**/*.test.ts', 'functions/*.test.js'],
   },
 });

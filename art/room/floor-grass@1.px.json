@@ -1,0 +1,26 @@
+{
+  "id": "floor-grass@1",
+  "kind": "floor-tile",
+  "size": [
+    32,
+    16
+  ],
+  "rows": [
+    "..............ffff..............",
+    "............ffffffff............",
+    "..........ffffhgffffff..........",
+    "........ffffffffffffffff........",
+    "......ffffffffffffffffffff......",
+    "....ffffffffffgfffffffffffff....",
+    "..ffffhgffffffffffffffhgffffff..",
+    "ffffffffffffffffffffffffffffffff",
+    "ffffffffffffffffffffffffffffffff",
+    "..ffffgfffffffffffffffgfffffff..",
+    "....ffffffffffhgffffffffffff....",
+    "......ffffffffffffffffffff......",
+    "........ffffffffffffffff........",
+    "..........ffffgfffffff..........",
+    "............ffffffff............",
+    "..............ffff.............."
+  ]
+}

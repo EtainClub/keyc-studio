@@ -14,6 +14,7 @@
 
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  connectAuthEmulator,
   getAuth,
   onAuthStateChanged,
   signInAnonymously,
@@ -22,9 +23,9 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore/lite';
-import { getFunctions, type Functions } from 'firebase/functions';
-import { getStorage, type FirebaseStorage } from 'firebase/storage';
+import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore/lite';
+import { connectFunctionsEmulator, getFunctions, type Functions } from 'firebase/functions';
+import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
 import { t } from '../i18n';
 
 /** 사용자가 한국에 있다. 서울 리전이 왕복 지연을 가장 줄인다. */
@@ -39,14 +40,36 @@ export const REGION = 'asia-northeast3';
  */
 export const PUBLIC_ORIGIN = 'https://keyc.studio';
 
-const config = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-};
+/**
+ * 로컬 에뮬레이터에 붙는가. `VITE_FIREBASE_EMULATORS=1 npm run dev`로 켠다.
+ *
+ * 개발 서버에서만 켜진다 — 프로덕션 빌드에서는 import.meta.env.DEV가 false로 접혀
+ * 아래 연결 코드가 번들에서 빠진다. 켜지면 .env의 실제 프로젝트 대신 **demo- 프로젝트**를 쓴다.
+ * demo- 프로젝트는 에뮬레이터가 실제 Firebase에 절대 연결하지 않으므로, 실수로 운영 데이터를
+ * 건드릴 길이 없다. 에뮬레이터는 `npm run emulators:demo`로 띄운다(firebase.json emulators 포트).
+ */
+const useEmulators = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === '1';
+const EMULATOR_PROJECT = 'demo-keyc';
+const EMULATOR_HOST = '127.0.0.1';
+
+const config = useEmulators
+  ? {
+      apiKey: 'demo-key',
+      authDomain: `${EMULATOR_PROJECT}.firebaseapp.com`,
+      projectId: EMULATOR_PROJECT,
+      // Admin SDK(functions)의 기본 버킷과 같아야 unshareWork가 같은 파일을 지운다.
+      storageBucket: `${EMULATOR_PROJECT}.appspot.com`,
+      messagingSenderId: '0',
+      appId: 'demo-app',
+    }
+  : {
+      apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+      authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    };
 
 export const isFirebaseConfigured = Boolean(config.apiKey && config.projectId);
 
@@ -65,17 +88,26 @@ function ensureApp(): FirebaseApp {
 }
 
 export function auth(): Auth {
-  if (!authInstance) authInstance = getAuth(ensureApp());
+  if (!authInstance) {
+    authInstance = getAuth(ensureApp());
+    if (useEmulators) connectAuthEmulator(authInstance, `http://${EMULATOR_HOST}:9099`, { disableWarnings: true });
+  }
   return authInstance;
 }
 
 export function firestore(): Firestore {
-  if (!dbInstance) dbInstance = getFirestore(ensureApp());
+  if (!dbInstance) {
+    dbInstance = getFirestore(ensureApp());
+    if (useEmulators) connectFirestoreEmulator(dbInstance, EMULATOR_HOST, 8080);
+  }
   return dbInstance;
 }
 
 export function storage(): FirebaseStorage {
-  if (!storageInstance) storageInstance = getStorage(ensureApp());
+  if (!storageInstance) {
+    storageInstance = getStorage(ensureApp());
+    if (useEmulators) connectStorageEmulator(storageInstance, EMULATOR_HOST, 9199);
+  }
   return storageInstance;
 }
 
@@ -87,7 +119,10 @@ export function storage(): FirebaseStorage {
  * 로컬 작품을 감상할 때(Firestore를 한 번도 안 건드린 채 recordPlay 호출)가 그 경로다.
  */
 export function functions(): Functions {
-  if (!functionsInstance) functionsInstance = getFunctions(ensureApp(), REGION);
+  if (!functionsInstance) {
+    functionsInstance = getFunctions(ensureApp(), REGION);
+    if (useEmulators) connectFunctionsEmulator(functionsInstance, EMULATOR_HOST, 5001);
+  }
   return functionsInstance;
 }
 

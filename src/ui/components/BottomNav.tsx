@@ -47,7 +47,7 @@ export function BottomNav() {
         onClick={() => nav('/')}
       >
         <NavIcon name="home" />
-        <span>{t('common.home')}</span>
+        <span>{t('nav.myRoom')}</span>
       </button>
       <button
         type="button"

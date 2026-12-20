@@ -1,0 +1,42 @@
+{
+  "id": "wall-stripe-mint@1",
+  "kind": "wall-tile",
+  "size": [
+    16,
+    32
+  ],
+  "rows": [
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111",
+    "fff11111fff11111"
+  ]
+}
