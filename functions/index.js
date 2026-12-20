@@ -43,7 +43,7 @@ import { onRequest, onCall, HttpsError } from 'firebase-functions/v2/https';
  */
 import { setGlobalOptions } from 'firebase-functions/v2/options';
 import { createHash, randomBytes } from 'node:crypto';
-import { CATALOG, STARTER_KIT, THEMES } from './catalog.js';
+import { CATALOG, STARTER_KIT, THEMES, SIZE, fits } from './catalog.js';
 import {
   ACHIEVEMENT,
   LISTENER_MIN_AGE_MS,
@@ -1948,7 +1948,7 @@ const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 const ROOMS_PER_OWNER_MAX = 1; // P0. 방 구매(P1)가 지갑의 roomSlots로 늘린다.
 const ROOM_PLACEMENTS_MAX = 40;
 const ROOM_DISPLAYS_MAX = 12;
-const ROOM_GRID = 6;
+const ROOM_GRID = SIZE;
 
 const walletRef = (uid) => db.doc(`wallets/${uid}`);
 const ledgerRef = (uid, key) => db.doc(`wallets/${uid}/ledger/${key}`);
@@ -2128,7 +2128,9 @@ function parseRoomInput(input) {
   if (!ROOM_ID.test(id)) bad('id');
   if (input.schemaVersion !== 1) bad('schemaVersion');
   if (!THEMES.includes(input.themeId)) bad('themeId');
-  if (input.wallItem !== 'wall-cozy@1' || input.floorItem !== 'floor-cozy@1') bad('surface');
+  for (const [id, prefix] of [[input.wallItem, 'wall-'], [input.floorItem, 'floor-']]) {
+    if (typeof id !== 'string' || !id.startsWith(prefix) || CATALOG[id]?.surface !== 'room') bad('surface');
+  }
   if (input.visibility !== 'private' && input.visibility !== 'link') bad('visibility');
 
   const placements = Array.isArray(input.placements) ? input.placements : bad('placements');
@@ -2148,6 +2150,7 @@ function parseRoomInput(input) {
   const byPid = new Map(cleanPlacements.map((p) => [p.pid, p]));
   if (byPid.size !== cleanPlacements.length) bad('pid');
 
+  if (!cleanPlacements.every(p => fits(p, cleanPlacements))) bad('collision');
   const displays = Array.isArray(input.displays) ? input.displays : bad('displays');
   if (displays.length > ROOM_DISPLAYS_MAX) bad('displays');
   const slotsTaken = new Set();
@@ -2181,8 +2184,7 @@ function parseRoomInput(input) {
 /**
  * 방 저장 — 만들기와 고치기 둘 다.
  *
- * 서버가 지키는 것은 **소유와 공개 범위**뿐이다(§15). 겹침·면 경계 같은 배치 판정은 하지 않는다 —
- * 겹쳐 놓여도 경제적 피해가 없고, 같은 판정을 두 언어로 유지하는 비용이 더 크다.
+ * 편집기와 같은 배치 규칙을 적용하고, 보유 수량을 방 저장 트랜잭션에서 검증한다.
  *
  *   · 놓인 아이템 수 ≤ 보유 수 (P0은 스타터 묶음 = 기본 보유)
  *   · 걸린 작품은 내 작품. 'group' 작품은 어떤 방에도 못 건다 — 반 친구만 본다는 약속을 방이 깨면 안 된다
@@ -2198,15 +2200,20 @@ export const saveRoom = onCall(CALLABLE_OPTIONS, async (request) => {
 
   const used = {};
   for (const p of room.placements) used[p.itemId] = (used[p.itemId] || 0) + 1;
-  for (const [itemId, n] of Object.entries(used)) {
-    if (n > (STARTER_KIT[itemId] || 0)) {
-      throw new HttpsError('failed-precondition', '가지고 있지 않은 아이템이 있어요', { reason: 'notOwned', itemId });
-    }
-  }
+  used[room.wallItem] = used[room.floorItem] = 1;
+  const needed = Object.keys(used).filter(id => used[id] > (STARTER_KIT[id] ?? 0));
 
   const now = Date.now();
   const ref = roomRef(room.id);
   return db.runTransaction(async (tx) => {
+    if (needed.length) {
+      const stock = await tx.getAll(...needed.map(id => stockRef(uid, id)));
+      for (const doc of stock) {
+        if (used[doc.id] > (STARTER_KIT[doc.id] ?? 0) + (doc.data()?.owned ?? 0)) {
+          throw new HttpsError('failed-precondition', '보관함 수량이 부족해요', { reason: 'notOwned' });
+        }
+      }
+    }
     const existing = await tx.get(ref);
     if (existing.exists && existing.data().ownerUid !== uid) {
       throw new HttpsError('permission-denied', '내 방이 아니에요');
@@ -2275,3 +2282,56 @@ async function dropWorkFromOwnerRooms(uid, workId) {
     return touched;
   });
 }
+
+const stockRef = (uid, id) => db.doc(`users/${uid}/inventory/${id}`);
+const REFUND_MS = 600_000;
+
+// 잼과 보관함은 같은 트랜잭션에서 변경한다. 취소할 때에도 원래 영수증을 남긴다.
+export const purchaseRoomItem = onCall(CALLABLE_OPTIONS, async request => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요해요');
+  const { itemId, opId, cancel } = request.data ?? {};
+  const def = CATALOG[itemId];
+  if (typeof itemId !== 'string' || !def?.price || typeof opId !== 'string' || !/^[\w-]{12,64}$/.test(opId)) {
+    throw new HttpsError('invalid-argument', '잘못된 구매 요청이에요');
+  }
+  const fail = reason => { throw new HttpsError('failed-precondition', reason, { reason }); };
+  const stock = stockRef(uid, itemId);
+  const wallet = walletRef(uid);
+  const sale = ledgerRef(uid, 'buy:' + opId);
+  const refund = ledgerRef(uid, 'refund:' + opId);
+  return db.runTransaction(async tx => {
+    const [w, s, purchase, returned] = await tx.getAll(wallet, stock, sale, refund);
+    const now = Date.now();
+    const owned = s.data()?.owned ?? 0;
+    const balance = w.data()?.balance ?? 0;
+    const receipts = (s.data()?.receipts ?? []).filter(r => now - r.at < REFUND_MS);
+    if (purchase.exists && purchase.data().ref !== itemId) fail('mismatch');
+    if (cancel ? returned.exists : purchase.exists) return { balance, owned, receipts };
+    let delta = -def.price;
+    if (cancel) {
+      if (!purchase.exists || now - purchase.data().at >= REFUND_MS) fail('expired');
+      const rooms = await tx.get(db.collection('rooms').where('ownerUid', '==', uid));
+      let used = 0;
+      for (const doc of rooms.docs) {
+        const room = doc.data();
+        used += room.placements.filter(p => p.itemId === itemId).length;
+        if ([room.wallItem, room.floorItem].includes(itemId)) used++;
+      }
+      if (used >= owned + (STARTER_KIT[itemId] ?? 0)) fail('inUse');
+      delta = -purchase.data().delta;
+    } else {
+      if (balance < def.price) fail('jam');
+      if (owned >= (def.surface === 'room' ? 1 : ROOM_PLACEMENTS_MAX)) fail('full');
+    }
+    const next = {
+      owned: owned + (cancel ? -1 : 1),
+      receipts: cancel ? receipts.filter(r => r.opId !== opId) : [...receipts, { opId, at: now }],
+    };
+    const balanceAfter = balance + delta;
+    tx.update(wallet, { balance: balanceAfter, updatedAt: now });
+    tx.set(stock, next);
+    tx.create(cancel ? refund : sale, { reason: cancel ? 'refund' : 'buy', ref: itemId, at: now, delta, balanceAfter });
+    return { balance: balanceAfter, ...next };
+  });
+});

@@ -8,6 +8,7 @@
  *   벽               — 평평하게 그린 그림의 열 x를 floor(x/2)만큼 밀어 기울인다(왼쪽 벽 위로, 오른쪽 벽 아래로).
  */
 
+import { REACH } from '../../functions/catalog.js';
 import { FLOOR_SIZE, WALL_ROWS, type Placement } from './types';
 
 export const TILE_W = 32;
@@ -17,8 +18,8 @@ export const WALL_CELL_H = 32;
 export const WALL_H = WALL_ROWS * WALL_CELL_H;
 
 const N = FLOOR_SIZE;
-export const ROOM_W = N * TILE_W + 16;
-export const ROOM_H = WALL_H + 8 + TILE_H * N + 8;
+export const ROOM_W = N * TILE_W;
+export const ROOM_H = WALL_H + 8 + 8 * REACH;
 /** 안쪽 모서리 바닥점. */
 const OX = ROOM_W / 2;
 const OY = WALL_H + 8;

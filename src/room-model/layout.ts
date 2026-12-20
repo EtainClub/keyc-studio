@@ -5,7 +5,7 @@
  * 전시 칸에 작품을 걸고 내리는 것뿐이다. 편집기(P1)도 같은 검사 함수를 쓴다.
  */
 
-import { CATALOG, DEFAULT_THEME } from './catalog';
+import { CATALOG, DEFAULT_THEME, fits } from './catalog';
 import {
   DISPLAYS_MAX,
   FLOOR_SIZE,
@@ -24,12 +24,17 @@ import {
  * 위치는 견본 시트(art/room/out/sheet.html)에서 겹치지 않는 것을 확인한 자리다.
  */
 export const STARTER_PLACEMENTS: Placement[] = [
-  { pid: 'frame1', itemId: 'frame-wood@1', surface: 'wallL', x: 1, y: 1, rot: 0 },
-  { pid: 'window1', itemId: 'window-cozy@1', surface: 'wallR', x: 1, y: 1, rot: 0 },
-  { pid: 'desk1', itemId: 'desk-wood@1', surface: 'floor', x: 2, y: 0, rot: 0 },
-  { pid: 'chair1', itemId: 'chair-wood@1', surface: 'floor', x: 2, y: 1, rot: 0 },
-  { pid: 'plant1', itemId: 'plant-pot@1', surface: 'floor', x: 0, y: 4, rot: 0 },
-  { pid: 'pedestal1', itemId: 'pedestal-1@1', surface: 'floor', x: 3, y: 3, rot: 0 },
+  { pid: 'frame1', itemId: 'frame-wood@1', surface: 'wallL', x: 3, y: 1, rot: 0 },
+  { pid: 'window1', itemId: 'window-cozy@1', surface: 'wallR', x: 3, y: 1, rot: 0 },
+  { pid: 'flags', itemId: 'garland-flag@1', surface: 'wallR', x: 1, y: 2, rot: 0 },
+  { pid: 'poster', itemId: 'poster-music@1', surface: 'wallR', x: 6, y: 1, rot: 0 },
+  { pid: 'desk1', itemId: 'desk-wood@1', surface: 'floor', x: 4, y: 0, rot: 0 },
+  { pid: 'chair1', itemId: 'chair-wood@1', surface: 'floor', x: 4, y: 1, rot: 0 },
+  { pid: 'plant1', itemId: 'plant-pot@1', surface: 'floor', x: 0, y: 6, rot: 0 },
+  { pid: 'lamp', itemId: 'floor-lamp@1', surface: 'floor', x: 1, y: 0, rot: 0 },
+  { pid: 'books', itemId: 'books-pile@1', surface: 'floor', x: 4, y: 0, rot: 0 },
+  { pid: 'rug', itemId: 'rug-round-pink@1', surface: 'floor', x: 6, y: 4, rot: 0 },
+  { pid: 'pedestal1', itemId: 'pedestal-1@1', surface: 'floor', x: 3, y: 5, rot: 0 },
 ];
 
 export function createStarterRoom(id: string, ownerNick: string, now: number): Room {
@@ -130,6 +135,7 @@ export function validateRoom(room: Room): string[] {
     }
     if (pids.has(p.pid)) problems.push(`pid 중복: ${p.pid}`);
     pids.add(p.pid);
+    if (!fits(p, room.placements.filter(q => CATALOG[q.itemId]))) problems.push(p.pid + ": 배치 불가");
     if (p.surface === 'floor') {
       if (def.surface !== 'floor') problems.push(`${p.pid}: 바닥에 놓을 수 없다`);
       const [fi, fj] = p.rot ? [def.footprint[1], def.footprint[0]] : def.footprint;

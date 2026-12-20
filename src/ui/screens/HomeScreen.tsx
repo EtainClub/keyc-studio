@@ -36,6 +36,7 @@ import { missionOfDay } from '../../work-model/missions';
 import type { Work } from '../../work-model/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { JamChip, useAuthUid } from '../components/Jam';
+import { RoomEditor } from './RoomEditor';
 import { RoomView } from '../components/RoomView';
 import { WorkThumbnail } from '../components/WorkThumbnail';
 import { ProfileAvatar } from '../components/ProfileAvatar';
@@ -86,6 +87,7 @@ export function HomeScreen() {
   const [slotSheet, setSlotSheet] = useState<{ pid: string; slot: number; display: DisplayRef } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [editor, setEditor] = useState<'shop' | 'bag' | null>(null);
   const [sending, setSending] = useState(false);
 
   const refresh = useCallback(() => {
@@ -338,6 +340,10 @@ export function HomeScreen() {
     refresh();
   };
 
+  if (editor && shownRoom) return <RoomEditor key={uid ?? 'guest'} initial={shownRoom} uid={uid}
+    shop={editor === 'shop'} onClose={() => setEditor(null)}
+    onSave={next => { setEditor(null); void commit(next); }} />;
+
   const roomTitle = t('room.title', { nick: profile.name });
 
   return (
@@ -418,6 +424,14 @@ export function HomeScreen() {
       ) : null}
       {deleteError && <p className="warn">{deleteError}</p>}
 
+      <div className="room-actions">
+        <button className="room-tool primary" disabled={!room || saving || sending} onClick={() => setEditor('bag')}>
+          {t('decorate.title')}
+        </button>
+        <button className="room-tool" disabled={!room || saving || sending} onClick={() => setEditor('shop')}>
+          {t('decorate.shop')}
+        </button>
+      </div>
       <div className="room-tools">
         <button type="button" className="room-tool" onClick={() => setDrawer({ picking: null })}>
           {t('room.drawer')}
@@ -425,7 +439,7 @@ export function HomeScreen() {
         <button type="button" className="room-tool" onClick={create}>
           ＋ {t('room.newWork')}
         </button>
-        <button type="button" className="room-tool primary" onClick={() => void send()} disabled={sending || saving}>
+        <button type="button" className="room-tool" onClick={() => void send()} disabled={sending || saving}>
           {t('room.send')}
         </button>
       </div>

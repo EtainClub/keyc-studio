@@ -79,8 +79,8 @@ describe('validateRoom', () => {
   it('바닥 밖·벽 밖·모르는 아이템을 잡는다', () => {
     const room = starter();
     room.placements = [
-      { pid: 'a', itemId: 'desk-wood@1', surface: 'floor', x: 6, y: 0, rot: 0 },
-      { pid: 'b', itemId: 'window-cozy@1', surface: 'wallL', x: 5, y: 0, rot: 0 },
+      { pid: 'a', itemId: 'desk-wood@1', surface: 'floor', x: 9, y: 0, rot: 0 },
+      { pid: 'b', itemId: 'window-cozy@1', surface: 'wallL', x: 8, y: 0, rot: 0 },
       { pid: 'c', itemId: 'nope@1', surface: 'floor', x: 0, y: 0, rot: 0 },
       { pid: 'd', itemId: 'window-cozy@1', surface: 'floor', x: 0, y: 0, rot: 0 },
     ];

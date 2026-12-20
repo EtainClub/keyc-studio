@@ -14,7 +14,7 @@ const expected = [
   // 익명 계정 복구
   'issueRecoveryCode', 'getRecoveryStatus', 'redeemRecoveryCode',
   // 미니룸 · 잼
-  'claimShareReward', 'saveRoom',
+  'claimShareReward', 'saveRoom', 'purchaseRoomItem',
 ];
 
 const mod = await import('./index.js');

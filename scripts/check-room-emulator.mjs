@@ -10,7 +10,7 @@ const projectId = 'demo-miniroom';
 const host = process.env.FIRESTORE_EMULATOR_HOST;
 assert.match(host ?? '', /^127\.0\.0\.1:\d+$/);
 process.env.GCLOUD_PROJECT = projectId;
-const { claimShareReward, saveRoom, recordPlay } = await import('../functions/index.js');
+const { claimShareReward, saveRoom, recordPlay, purchaseRoomItem } = await import('../functions/index.js');
 const { getFirestore: admin } = createRequire(new URL('../functions/index.js', import.meta.url))('firebase-admin/firestore');
 const uid = randomUUID();
 const visitor = randomUUID();
@@ -72,4 +72,29 @@ room.visibility = 'private';
 await save();
 await assert.rejects(getDoc(link), denied);
 console.log('OK — 방 공개 범위, 쓰기 거부, 공유·복제·감상·방문 보상');
+const itemId = 'shelf-3@1';
+const opId = randomUUID();
+const order = (cancel = false, op = opId, id = itemId) =>
+  purchaseRoomItem.run({ auth: { uid }, data: { itemId: id, opId: op, cancel, price: 1 } });
+room.placements.push({ pid: 'shelf', itemId, x: 3, y: 2, surface: 'floor', rot: 1 });
+await assert.rejects(save, e => e.details?.reason === 'notOwned');
+const buys = await Promise.all([order(), order()]);
+for (const result of buys) {
+  assert.equal(result.owned, 1);
+  assert.equal(result.balance, 2);
+}
+await save();
+await assert.rejects(order(true), e => e.details?.reason === 'inUse');
+await assert.rejects(order(false, randomUUID()), e => e.details?.reason === 'jam');
+room.placements.pop();
+await save();
+await Promise.all([order(true), order(true)]);
+assert.equal((await getDoc(doc(owner, 'wallets', uid))).data().balance, 122);
+assert.equal((await getDoc(doc(owner, 'users', uid, 'inventory', itemId))).data().owned, 0);
+room.wallItem = 'wall-star-lavender@1';
+await assert.rejects(save, e => e.details?.reason === 'notOwned');
+await order(false, randomUUID(), room.wallItem);
+await save();
+assert.equal((await getDoc(doc(owner, 'rooms', roomId))).data().wallItem, room.wallItem);
+console.log('OK — 중복 구매·취소, 잔액 부족, 배치 중 취소 차단, 가구·벽지 소유 검사');
 await admin().terminate();

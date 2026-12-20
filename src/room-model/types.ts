@@ -1,3 +1,4 @@
+import { SIZE } from '../../functions/catalog.js';
 /**
  * 미니룸 스키마 v1.
  *
@@ -10,15 +11,8 @@
 
 export const ROOM_SCHEMA_VERSION = 1 as const;
 
-/**
- * 바닥 6×6, 벽 6열 × 3줄.
- *
- * 설계 초안은 8×8이었다. 360px 폭 화면에서 8×8이면 바닥 한 칸이 CSS 약 32px로 작아져
- * 전시 가구를 손가락으로 고르기 어렵다. 6×6이면 기기 픽셀 기준 정수 배율(대개 4배)로
- * 그려지면서 한 칸이 CSS 40px 남짓이 된다.
- */
-export const FLOOR_SIZE = 6;
-export const WALL_COLS = 6;
+export const FLOOR_SIZE = SIZE;
+export const WALL_COLS = SIZE;
 export const WALL_ROWS = 3;
 
 /** 방문자가 방 하나를 열 때 불러오는 양을 묶는다(§04). */

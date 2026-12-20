@@ -1,0 +1,11 @@
+import type { Placement } from '../src/room-model/types';
+import type { ItemDef } from '../src/room-model/catalog';
+export const SIZE: number;
+export const REACH: number;
+export const CATALOG: Record<string, ItemDef>;
+export const STARTER_KIT: Record<string, number>;
+export function fits(p: Placement, others: Placement[]): boolean;
+export function isSmall(p: Placement): boolean;
+export function isRug(p: Placement): boolean;
+export function tableHeight(p: Placement): number;
+export function span(p: Placement): [number, number];

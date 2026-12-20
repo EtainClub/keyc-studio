@@ -1,7 +1,7 @@
 /**
  * 미니룸 그리기.
  *
- * 캔버스에 **원본 픽셀 단위로** 그리고 CSS로 정수 배율만큼 키운다. 견본 시트
+ * 캔버스에 **원본 픽셀 단위로** 그리고 화면 폭까지 키운다. 견본 시트
  * (scripts/build-room-atlas.mjs)와 같은 계산(room-model/geometry)이라, 시트에서 승인한
  * 모습이 그대로 나온다. 벽의 기울기는 열 단위로 밀어서 만든다 — CSS skew는 픽셀을 다시
  * 샘플링해 계단 모양이 시트와 달라진다.
@@ -11,8 +11,8 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { t } from '../../i18n';
-import { CATALOG } from '../../room-model/catalog';
+import { lang, t } from '../../i18n';
+import { CATALOG, isRug, tableHeight, isSmall } from '../../room-model/catalog';
 import {
   ROOM_H,
   ROOM_W,
@@ -20,7 +20,6 @@ import {
   floorDepth,
   floorItemAt,
   floorTileAt,
-  projectPoint,
   wallItemAt,
   wallTileAt,
   type Draw,
@@ -84,8 +83,13 @@ function blit(
   }
 }
 
-function placementDraw(p: Placement, frame: Frame): Draw {
-  if (p.surface === 'floor') return floorItemAt(p, CATALOG[p.itemId]?.footprint ?? [1, 1], frame.h);
+function placementDraw(p: Placement, frame: Frame, room: Room): Draw {
+  if (p.surface === 'floor') {
+    const draw = floorItemAt(p, CATALOG[p.itemId].footprint, frame.h);
+    const base = isSmall(p) && room.placements.find(q => q.x === p.x && q.y === p.y && tableHeight(q));
+    if (base) draw.y -= tableHeight(base);
+    return draw;
+  }
   return wallItemAt(p, frame.h);
 }
 
@@ -94,16 +98,30 @@ function paint(ctx: CanvasRenderingContext2D, atlas: Atlas, room: Room, now: num
   const f = atlas.frames;
   const wall = f[room.wallItem];
   if (wall) {
+    // 외곽 모서리까지 벽지를 이어 붙이고 오른쪽 벽만 살짝 어둡게 한다.
     for (let c = 0; c < WALL_COLS; c++) {
-      for (let r = 0; r < WALL_ROWS; r++) {
-        blit(ctx, atlas, wall, wallTileAt('wallL', c, r));
-        blit(ctx, atlas, wall, wallTileAt('wallR', c, r));
+      for (let r = 0; r < WALL_ROWS + 3; r++) {
+        for (const side of ['wallL', 'wallR'] as const) blit(ctx, atlas, wall, wallTileAt(side, c, r));
       }
+    }
+    ctx.fillStyle = '#6e3e7116';
+    ctx.fillRect(ROOM_W / 2, 0, ROOM_W / 2, ROOM_H);
+    for (let x = 0; x < ROOM_W; x++) {
+      const y = floorTileAt(0,0).y + Math.floor(Math.abs(x - ROOM_W / 2) / 2);
+      ctx.fillStyle = '#b68270';
+      ctx.fillRect(x, y-5, 1, 6);
+      ctx.fillStyle = '#ffe1bc';
+      ctx.fillRect(x, y-4, 1, 3);
     }
   }
   const floor = f[room.floorItem];
   if (floor) {
-    for (let i = 0; i < FLOOR_SIZE; i++) for (let j = 0; j < FLOOR_SIZE; j++) blit(ctx, atlas, floor, floorTileAt(i, j));
+    for (let i = 0; i < FLOOR_SIZE * 2; i++) {
+      for (let j = 0; j < FLOOR_SIZE * 2; j++) {
+        const d = floorTileAt(i, j);
+        if (d.y < ROOM_H && d.x > -32 && d.x < ROOM_W) blit(ctx, atlas, floor, d);
+      }
+    }
   }
 
   const keycapsFor = (p: Placement) =>
@@ -113,15 +131,15 @@ function paint(ctx: CanvasRenderingContext2D, atlas: Atlas, room: Room, now: num
 
   for (const p of room.placements.filter((p) => p.surface !== 'floor')) {
     const frame = f[p.itemId];
-    if (frame) blit(ctx, atlas, frame, placementDraw(p, frame), keycapsFor(p));
+    if (frame) blit(ctx, atlas, frame, placementDraw(p, frame, room), keycapsFor(p));
   }
   const floorItems = room.placements
     .filter((p) => p.surface === 'floor')
-    .map((p, order) => ({ p, order, depth: floorDepth(p, CATALOG[p.itemId]?.footprint ?? [1, 1]) }))
+    .map((p, order) => ({ p, order, depth: isRug(p) ? -1 : floorDepth(p, CATALOG[p.itemId]?.footprint ?? [1, 1]) + (isSmall(p) ? 0.1 : 0) }))
     .sort((a, b) => a.depth - b.depth || a.order - b.order);
   for (const { p } of floorItems) {
     const frame = f[p.itemId];
-    if (frame) blit(ctx, atlas, frame, placementDraw(p, frame), keycapsFor(p));
+    if (frame) blit(ctx, atlas, frame, placementDraw(p, frame, room), keycapsFor(p));
   }
 }
 
@@ -138,19 +156,12 @@ function slotBoxes(room: Room, atlas: Atlas, now: number): SlotBox[] {
     const slots = CATALOG[p.itemId]?.slots ?? 0;
     const frame = atlas.frames[p.itemId];
     if (!slots || !frame) continue;
-    const d = placementDraw(p, frame);
+    const d = placementDraw(p, frame, room);
     const bounds = drawBounds(d, frame.w, frame.h);
     for (let slot = 0; slot < slots; slot++) {
-      let box = bounds;
-      if (slots > 1) {
-        // 칸이 여럿인 가구(진열장)는 슬롯 점을 중심으로 나눈다.
-        const [sx, sy] = frame.slots?.[slot] ?? [frame.w / 2, frame.h / 2];
-        const pt = projectPoint(d, frame.w, sx, sy);
-        box = { x: pt.x - 8, y: pt.y - 6, w: 16, h: 12 };
-      }
       // 공유 기한이 지난 작품은 빈 칸으로 다룬다 — 주인은 ＋로 다른 작품을 걸고, 방문자에게는 안 보인다.
       const display = displayAt(room, p.pid, slot);
-      out.push({ pid: p.pid, slot, display: display && isDisplayLive(display, now) ? display : undefined, box });
+      out.push({ pid: p.pid, slot, display: display && isDisplayLive(display, now) ? display : undefined, box: bounds });
     }
   }
   return out;
@@ -159,17 +170,23 @@ function slotBoxes(room: Room, atlas: Atlas, now: number): SlotBox[] {
 export type RoomViewProps = {
   room: Room;
   /** 'owner'면 빈 칸도 누를 수 있다(＋ 작품 걸기). 'visitor'는 걸린 칸만. */
-  mode: 'owner' | 'visitor';
+  mode: 'owner' | 'visitor' | 'edit';
+  editing?: {
+    pid?: string;
+    bad: boolean;
+    start: (p: Placement, event: React.PointerEvent<HTMLButtonElement>) => void;
+    move: (event: React.PointerEvent) => void;
+    end: (cancel: boolean) => void;
+    select: (p: Placement) => void;
+  };
   onSlot: (pid: string, slot: number, display: DisplayRef | undefined) => void;
 };
 
-export function RoomView({ room, mode, onSlot }: RoomViewProps) {
+export function RoomView({ room, mode, onSlot, editing }: RoomViewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const [shelf, setShelf] = useState('');
   const [atlas, setAtlas] = useState<Atlas | null>(null);
   const [failed, setFailed] = useState(false);
-  const [cssWidth, setCssWidth] = useState<number | null>(null);
-
   useEffect(() => {
     let alive = true;
     loadAtlas().then(
@@ -193,31 +210,41 @@ export function RoomView({ room, mode, onSlot }: RoomViewProps) {
     paint(ctx, atlas, room, Date.now());
   }, [atlas, room]);
 
-  /*
-   * 기기 픽셀 기준 **정수 배율**로만 키운다. 1.3배처럼 어중간하면 픽셀마다 크기가 달라져
-   * 아트가 뭉개진다. 폭에 맞는 가장 큰 정수 배율을 고르고 남는 폭은 여백으로 둔다.
-   */
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const fit = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const scale = Math.max(1, Math.floor((wrap.clientWidth * dpr) / ROOM_W));
-      setCssWidth((ROOM_W * scale) / dpr);
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(wrap);
-    return () => ro.disconnect();
-  }, []);
-
   const boxes = useMemo(() => (atlas ? slotBoxes(room, atlas, Date.now()) : []), [atlas, room]);
 
   return (
-    <div className="room-view" ref={wrapRef}>
-      <div className="room-stage" style={cssWidth ? { width: cssWidth } : undefined}>
+    <div className="room-view">
+      <div className="room-stage" onPointerMove={editing?.move}
+        onPointerUp={() => editing?.end(false)} onPointerCancel={() => editing?.end(true)}>
         <canvas ref={canvasRef} width={ROOM_W} height={ROOM_H} className="room-canvas" aria-hidden="true" />
-        {boxes.map(({ pid, slot, display, box }) => {
+        {editing && atlas && room.placements.map(p => {
+          const frame = atlas.frames[p.itemId];
+          if (!frame) return null;
+          const box = drawBounds(placementDraw(p, frame, room), frame.w, frame.h);
+          const selected = editing.pid === p.pid;
+          return <button key={p.pid} type="button"
+            aria-label={CATALOG[p.itemId][lang]} aria-pressed={selected}
+            className={'placement' + (selected && editing.bad ? ' invalid' : '')}
+            onPointerDown={event => editing.start(p, event)}
+            onClick={e => { if (!e.detail) editing.select(p); }}
+            style={{
+              left: box.x / ROOM_W * 100 + '%', top: box.y / ROOM_H * 100 + '%',
+              width: box.w / ROOM_W * 100 + '%', height: box.h / ROOM_H * 100 + '%',
+              zIndex: selected ? 60 : p.surface !== 'floor' ? 1 : isRug(p) ? 2 : 3 + 2*(p.x+p.y) + Number(isSmall(p)),
+            }} />;
+        })}
+        {!editing && boxes.map(({ pid, slot, display, box }) => {
+          const group = boxes.filter(b => b.pid === pid);
+          if (group.length > 1) {
+            if (slot !== 0 || (mode === 'visitor' && !group.some(b => b.display))) return null;
+            return <button key={pid} type="button" className="room-slot shelf-slot"
+              style={{ left: box.x / ROOM_W * 100 + '%', top: box.y / ROOM_H * 100 + '%',
+                width: box.w / ROOM_W * 100 + '%', height: box.h / ROOM_H * 100 + '%' }}
+              aria-label={CATALOG['shelf-3@1'][lang]} aria-expanded={shelf === pid}
+              onClick={() => setShelf(shelf === pid ? '' : pid)}>
+              <span>{group.filter(b => b.display).length}/3</span>
+            </button>;
+          }
           if (!display && mode === 'visitor') return null;
           const title = display?.preview?.title || t('common.untitled');
           return (
@@ -239,6 +266,13 @@ export function RoomView({ room, mode, onSlot }: RoomViewProps) {
           );
         })}
       </div>
+      {shelf && !editing && <div className="shelf-works">
+        {boxes.filter(b => b.pid === shelf && (mode === 'owner' || b.display)).map(b =>
+          <button type="button" key={b.slot} onClick={() => {
+            setShelf('');
+            onSlot(b.pid, b.slot, b.display);
+          }}>{b.slot+1} · {b.display ? b.display.preview?.title || t('common.untitled') : t('room.slotEmpty')}</button>)}
+      </div>}
       {failed ? <p className="warn">{t('room.atlasFailed')}</p> : null}
     </div>
   );
